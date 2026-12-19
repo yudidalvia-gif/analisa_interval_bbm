@@ -152,6 +152,12 @@ def fmt_ratio(val: float) -> str:
     return f"1:{val:.2f}".replace(".", ",")
 
 
+def fmt_pct(val: float) -> str:
+    if pd.isna(val):
+        return ""
+    return f"{val:.1f}%".replace(".", ",")
+
+
 @st.cache_data(ttl=120)
 def fetch_sheet_csv(url: str) -> pd.DataFrame:
     return pd.read_csv(url.strip(), dtype=str)
@@ -404,11 +410,16 @@ elif menu == "KM Store vs Aktual":
             Trip=("km_aktual", "count"),
             KM_Store=("km_store", "median"),
             Rata_Aktual=("km_aktual", "mean"),
-            Pct_Lebih=("selisih_km", lambda s: round((s > 0).mean() * 100, 1)),
+            pct_raw=("selisih_km", lambda s: (s > 0).mean() * 100),
             Max_KM=("km_aktual", "max"),
         )
-        .sort_values(["Pct_Lebih", "Rata_Aktual"], ascending=False)
+        .sort_values(["pct_raw", "Rata_Aktual"], ascending=False)
     )
+    store_tbl["% Trip > KM Store"] = store_tbl["pct_raw"].apply(fmt_pct)
+    store_tbl = store_tbl.drop(columns=["pct_raw"])[
+        ["Id_Store", "Trip", "KM_Store", "Rata_Aktual", "% Trip > KM Store", "Max_KM"]
+    ]
+
     st.dataframe(store_tbl, use_container_width=True, hide_index=True)
     if not store_tbl.empty:
         st.bar_chart(store_tbl.set_index("Id_Store")[["KM_Store", "Rata_Aktual"]])
