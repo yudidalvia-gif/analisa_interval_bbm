@@ -132,4 +132,45 @@ if run_btn or "auto_loaded" not in st.session_state:
             detail = detail[detail["Nopol"].str.contains(nopol_filter, na=False)]
             rekap = rekap[rekap["Nopol"].str.contains(nopol_filter, na=False)]
 
-        valid_detail = detail[detail["delta_km_interval"] >
+        valid_detail = detail[detail["delta_km_interval"] > 0]
+        total_km = valid_detail["delta_km_interval"].sum() if not valid_detail.empty else 0.0
+        total_liter = valid_detail["liter_aktual"].sum() if not valid_detail.empty else 0.0
+        total_rugi = int(rekap["total_kerugian_rp"].sum()) if not rekap.empty else 0
+        ratio_all = (total_km / total_liter) if total_liter > 0 else 0.0
+
+        st.caption(
+            f"Total baris CSV: {len(raw)} | Baris valid BBM & Odo: {len(detail)} | "
+            f"Nopol unik: {detail['Nopol'].nunique() if not detail.empty else 0} | "
+            f"Interval dihitung: {len(valid_detail)}"
+        )
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Total Interval KM", f"{total_km:,.0f} km")
+        c2.metric("Total Liter Valid", f"{total_liter:,.2f} L")
+        c3.metric("Rasio Interval Agregat", f"{ratio_all:.2f} km/L")
+        c4.metric("Total Kerugian (Boros)", f"Rp {total_rugi:,.0f}")
+
+        st.subheader("Rekap per Unit (Urut Kerugian Terbesar)")
+        st.dataframe(rekap, use_container_width=True)
+
+        st.subheader("Detail Interval Pengisian")
+        cols_show = [
+            "tgl_efektif", "Nopol", "Nama", "prev_odo_akhir", "odo_akhir",
+            "delta_km_interval", "liter_aktual", "liter_harus_isi", "selisih_liter",
+            "std_num", "ratio_interval", "liter_boros", "harga_bbm_efektif",
+            "kerugian_rp", "status_interval",
+        ]
+        st.dataframe(detail[[c for c in cols_show if c in detail.columns]], use_container_width=True)
+
+        buf = io.BytesIO()
+        with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+            rekap.to_excel(writer, sheet_name="rekap_nopol", index=False)
+            detail.to_excel(writer, sheet_name="detail_interval", index=False)
+        st.download_button(
+            "Download Laporan (.xlsx)",
+            data=buf.getvalue(),
+            file_name="analisa_interval_bbm.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    except Exception as e:
+        st.error(f"Gagal membaca/memproses CSV: {e}")
