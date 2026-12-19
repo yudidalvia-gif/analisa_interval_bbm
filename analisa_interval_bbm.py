@@ -17,7 +17,7 @@ st.set_page_config(
 )
 
 # ==========================================
-# MODERN SOFT UI (KONTRAST JELAS, ANTI BENTROK)
+# LIGHT SOFT UI (KONTRAST JELAS, ANTI BENTROK)
 # ==========================================
 st.markdown(
     """
@@ -36,6 +36,9 @@ st.markdown(
         [data-testid="stSidebar"] .stMarkdown,
         [data-testid="stSidebar"] p,
         [data-testid="stSidebar"] span,
+        [data-testid="stSidebar"] h1,
+        [data-testid="stSidebar"] h2,
+        [data-testid="stSidebar"] h3,
         .stApp label,
         .stApp .stMarkdown p {
             color: #1e293b !important;
@@ -49,12 +52,12 @@ st.markdown(
             border-radius: 10px !important;
         }
         .header-banner {
-            background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 100%);
-            color: #f8fafc;
+            background: linear-gradient(120deg, #0f172a 0%, #1d4ed8 100%);
+            color: #ffffff !important;
             border-radius: 16px;
             padding: 20px 24px;
             margin-bottom: 16px;
-            box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.30);
         }
         .header-banner h1 {
             margin: 0;
@@ -87,7 +90,7 @@ st.markdown(
             border-radius: 14px;
             padding: 16px 18px;
             box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-            border: 1px solid #eef2f6;
+            border: 1px solid #e2e8f0;
         }
         .stat-title {
             font-size: 0.74rem;
@@ -154,7 +157,7 @@ def fetch_sheet_csv(url: str) -> pd.DataFrame:
     return pd.read_csv(url.strip(), dtype=str)
 
 
-def proses_data(raw: pd.DataFrame):
+def proses_data(raw: pd.DataFrame) -> pd.DataFrame:
     df = raw.copy()
     df.columns = [str(c).strip() for c in df.columns]
 
@@ -176,7 +179,7 @@ def proses_data(raw: pd.DataFrame):
     df["liter_aktual"] = parse_id_num(df.get("Liter_Actual", pd.Series(dtype=str)))
     df["std_num"] = parse_id_num(df.get("std_ratio", pd.Series(dtype=str)))
 
-    # Aturan utama: nominal aktual murni dari BBM_Struk saja
+    # Nominal aktual murni dari BBM_Struk saja
     df["bbm_struk"] = parse_id_num(df.get("BBM_Struk", pd.Series(dtype=str))).fillna(0.0)
     harga_actual = parse_id_num(df.get("Harga_BBM_Actual", pd.Series(dtype=str)))
     harga_struk = np.where(df["liter_aktual"] > 0, df["bbm_struk"] / df["liter_aktual"], np.nan)
@@ -192,7 +195,7 @@ def proses_data(raw: pd.DataFrame):
         & (d["liter_aktual"] > 0)
         & (d["odo_akhir"] > 0)
         & (d["std_num"] > 0)
-        & (d["bbm_struk"] > 0)  # hanya transaksi yang punya angka BBM_Struk aktual
+        & (d["bbm_struk"] > 0)
     ]
     d = d.sort_values(["Nopol", "tgl_efektif", "odo_akhir"]).reset_index(drop=True)
 
@@ -205,18 +208,23 @@ def proses_data(raw: pd.DataFrame):
     )
     delta_lanjut = d["odo_akhir"] - d["prev_odo_akhir"]
     d["delta_km"] = np.where(d["is_awal"], delta_awal, delta_lanjut)
+    d["Tipe_Hitung"] = np.where(d["is_awal"], "AWAL (Odo/Bmover)", "INTERVAL (Prev Odo)")
 
     valid_mask = d["delta_km"] > 0
     d["ratio_aktual"] = np.where(valid_mask, d["delta_km"] / d["liter_aktual"], np.nan)
     d["liter_target"] = np.where(valid_mask, d["delta_km"] / d["std_num"], np.nan)
     d["selisih_liter"] = np.where(valid_mask, d["liter_target"] - d["liter_aktual"], np.nan)
 
-    # Kerugian dihitung dari rasio aktual di bawah standar, berbasis BBM_Struk
+    # Kerugian dihitung hanya jika rasio aktual < standar, berbasis BBM_Struk
     d["is_boros"] = valid_mask & (d["ratio_aktual"] < d["std_num"])
     d["liter_boros"] = np.where(d["is_boros"], d["liter_aktual"] - d["liter_target"], 0.0)
     d["kerugian_raw"] = np.where(
         d["is_boros"],
-        np.where(d["harga_efektif"] > 0, d["liter_boros"] * d["harga_efektif"], d["bbm_struk"] * (1 - d["ratio_aktual"] / d["std_num"])),
+        np.where(
+            d["harga_efektif"] > 0,
+            d["liter_boros"] * d["harga_efektif"],
+            d["bbm_struk"] * (1.0 - (d["ratio_aktual"] / d["std_num"])),
+        ),
         0.0,
     )
     d["kerugian_rp"] = d["kerugian_raw"].round(0).astype(int)
@@ -231,34 +239,7 @@ def proses_data(raw: pd.DataFrame):
         ),
     )
 
-    valid = d[valid_mask].copy()
-    rekap = pd.DataFrame()
-    if not valid.empty:
-        rekap = (
-            valid.groupby("Nopol", as_index=False)
-            .agg(
-                Area=("Area", "last"),
-                Driver=("Nama", "last"),
-                Jml_Struk=("bbm_struk", "count"),
-                KM_Interval=("delta_km", "sum"),
-                Liter_Aktual=("liter_aktual", "sum"),
-                Liter_Target=("liter_target", "sum"),
-                Selisih_Liter=("selisih_liter", "sum"),
-                BBM_Struk_Rp=("bbm_struk", "sum"),
-                Rugi_Raw=("kerugian_raw", "sum"),
-                Target_Ratio=("std_num", "median"),
-            )
-        )
-        rekap["Ratio_Aktual"] = (rekap["KM_Interval"] / rekap["Liter_Aktual"]).round(2)
-        rekap["Kerugian_Rp"] = rekap["Rugi_Raw"].round(0).astype(int)
-        rekap["Status"] = np.where(
-            rekap["Ratio_Aktual"] < rekap["Target_Ratio"] - 0.05,
-            "Lebih Boros",
-            np.where(rekap["Ratio_Aktual"] > rekap["Target_Ratio"] + 0.05, "Di Atas Std", "Sesuai Std"),
-        )
-        rekap = rekap.drop(columns=["Rugi_Raw"]).sort_values("Kerugian_Rp", ascending=False)
-
-    return d, rekap
+    return d
 
 
 with st.sidebar:
@@ -275,9 +256,8 @@ with st.sidebar:
         st.cache_data.clear()
 
 raw = fetch_sheet_csv(csv_url)
-detail, rekap = proses_data(raw)
+detail = proses_data(raw)
 
-# Filter Bar
 area_opts = ["Semua Area"] + sorted([a for a in detail["Area"].dropna().unique() if a])
 sub_opts = ["Semua Sub Area"] + sorted([s for s in detail["Sub Area"].dropna().unique() if s])
 
@@ -285,7 +265,7 @@ st.markdown(
     """
     <div class="header-banner">
         <h1>Control Ratio BBM — Analisa Struk & Interval</h1>
-        <p>Nominal aktual mengacu murni ke BBM_Struk • Pengisian awal dihitung • Pembulatan kerugian di akhir</p>
+        <p>Nominal aktual murni dari BBM_Struk • Weighted ratio • Pengisian awal dihitung • Pembulatan di akhir</p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -307,7 +287,10 @@ if sub_sel != "Semua Sub Area":
 if cari:
     df_f = df_f[df_f["Nama"].str.contains(cari, na=False) | df_f["Nopol"].str.contains(cari, na=False)]
 if isinstance(rentang, (list, tuple)) and len(rentang) == 2 and all(rentang):
-    df_f = df_f[(df_f["tgl_efektif"] >= pd.to_datetime(rentang[0])) & (df_f["tgl_efektif"] <= pd.to_datetime(rentang[1]))]
+    df_f = df_f[
+        (df_f["tgl_efektif"] >= pd.to_datetime(rentang[0]))
+        & (df_f["tgl_efektif"] <= pd.to_datetime(rentang[1]))
+    ]
 
 valid_f = df_f[df_f["delta_km"] > 0].copy()
 
@@ -354,12 +337,17 @@ if menu == "Ringkasan & Matriks":
                 Target_Ratio=("std_num", "median"),
             )
         )
-        rekap_f["Ratio_Aktual"] = (rekap_f["KM_Interval"] / rekap_f["Liter_Aktual"]).round(2)
+        rekap_f["Ratio_Weighted"] = (rekap_f["KM_Interval"] / rekap_f["Liter_Aktual"]).round(2)
         rekap_f["Kerugian_Rp"] = rekap_f["Rugi_Raw"].round(0).astype(int)
         rekap_f = rekap_f.drop(columns=["Rugi_Raw"]).sort_values("Kerugian_Rp", ascending=False)
 
-        st.subheader("Matriks Ratio Harian")
-        piv = valid_f.pivot_table(index=["Nama", "Nopol"], columns="tgl_str", values="ratio_aktual", aggfunc="mean")
+        st.subheader("Matriks Ratio Harian (Weighted: Total KM / Total Liter)")
+        daily_grp = (
+            valid_f.groupby(["Nama", "Nopol", "std_num", "tgl_str"], as_index=False)
+            .agg(km=("delta_km", "sum"), lit=("liter_aktual", "sum"))
+        )
+        daily_grp["ratio_weighted"] = np.where(daily_grp["lit"] > 0, daily_grp["km"] / daily_grp["lit"], np.nan)
+        piv = daily_grp.pivot_table(index=["Nama", "Nopol"], columns="tgl_str", values="ratio_weighted", aggfunc="first")
         std_map = dict(zip(zip(valid_f["Nama"], valid_f["Nopol"]), valid_f["std_num"]))
 
         def warna_sel(data: pd.DataFrame):
@@ -385,6 +373,14 @@ if menu == "Ringkasan & Matriks":
 
         st.subheader("Rekap Unit & Kerugian (Berbasis BBM_Struk)")
         st.dataframe(rekap_f, use_container_width=True, hide_index=True)
+
+        st.subheader("Detail Riwayat Struk & Tipe Hitung")
+        cols_det = [
+            "tgl_str", "Tipe_Hitung", "Nama", "Nopol", "prev_odo_akhir", "odo_akhir",
+            "delta_km", "liter_aktual", "liter_target", "std_num", "ratio_aktual",
+            "bbm_struk", "kerugian_rp", "status_unit",
+        ]
+        st.dataframe(valid_f[[c for c in cols_det if c in valid_f.columns]], use_container_width=True, hide_index=True)
 
 elif menu == "KM Store vs Aktual":
     st.subheader("KM Store vs KM Aktual per Id_Store")
@@ -420,9 +416,10 @@ elif menu == "KM Store vs Aktual":
 else:
     st.subheader("Rekomendasi Pencegahan Kerugian Ratio BBM")
     if not valid_f.empty:
-        boros_tbl = valid_f[valid_f["is_boros"]].groupby(["Nopol", "Nama"], as_index=False).agg(
-            Struk_Rp=("bbm_struk", "sum"),
-            Rugi_Raw=("kerugian_raw", "sum"),
+        boros_tbl = (
+            valid_f[valid_f["is_boros"]]
+            .groupby(["Nopol", "Nama"], as_index=False)
+            .agg(Struk_Rp=("bbm_struk", "sum"), Rugi_Raw=("kerugian_raw", "sum"))
         )
         boros_tbl["Kerugian_Rp"] = boros_tbl["Rugi_Raw"].round(0).astype(int)
         boros_tbl = boros_tbl.drop(columns=["Rugi_Raw"]).sort_values("Kerugian_Rp", ascending=False)
@@ -433,7 +430,7 @@ else:
                 f'<div class="insight-soft"><b>Prioritas Audit:</b> {top["Nopol"]} ({top["Nama"]}) menyumbang kerugian ratio terbesar dari struk aktual sebesar <b>{fmt_rp(top["Kerugian_Rp"])}</b>.</div>',
                 unsafe_allow_html=True,
             )
-    st.markdown('<div class="insight-soft"><b>1. Kunci Full-to-Full & Odometer:</b> Samakan titik pengisian penuh agar rasio interval tidak bias oleh isi parsial.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="insight-soft"><b>1. Pisahkan Baris AWAL vs INTERVAL:</b> Cek kolom <i>Tipe_Hitung</i> pada unit yang baru 1 kali muncul agar rasio awal tidak disamakan dengan interval murni.</div>', unsafe_allow_html=True)
     st.markdown('<div class="insight-soft"><b>2. Kalibrasi KM Store di Luar Tgl 15:</b> Pakai median aktual per Id_Store sebagai acuan rute, bukan angka migrasi awal.</div>', unsafe_allow_html=True)
     st.markdown('<div class="insight-soft"><b>3. Evaluasi Unit di Bawah Std:</b> Lakukan coaching driver & cek kondisi mesin/tekanan ban pada unit yang berulang di zona kuning.</div>', unsafe_allow_html=True)
 
