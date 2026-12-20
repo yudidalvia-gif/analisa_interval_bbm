@@ -34,10 +34,88 @@ st.markdown(
             color: #0f172a;
         }
         .block-container {
-            padding-top: 1.1rem !important;
-            padding-bottom: 2.5rem !important;
-            max-width: 1480px;
+            padding-top: 1.0rem !important;
+            padding-bottom: 2.2rem !important;
+            padding-left: 1.4rem !important;
+            padding-right: 1.4rem !important;
+            max-width: 100% !important;
         }
+        /* Paksa label filter & input tetap kontras terang di semua browser */
+        div[data-testid="stWidgetLabel"] label,
+        div[data-testid="stWidgetLabel"] p {
+            color: #1e293b !important;
+            font-weight: 700 !important;
+            font-size: 0.76rem !important;
+        }
+        div[data-baseweb="select"] > div,
+        div[data-baseweb="input"] > div,
+        div[data-testid="stDateInput"] > div > div {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
+        }
+        div[data-baseweb="select"] span,
+        div[data-baseweb="input"] input,
+        div[data-testid="stDateInput"] input {
+            color: #0f172a !important;
+            -webkit-text-fill-color: #0f172a !important;
+        }
+        .stButton > button {
+            background-color: #ffffff !important;
+            color: #1e3a8a !important;
+            border: 1px solid #93c5fd !important;
+            border-radius: 8px !important;
+            font-weight: 700 !important;
+        }
+        .stButton > button:hover {
+            background-color: #eff6ff !important;
+            border-color: #1e3a8a !important;
+        }
+        /* Tabel HTML full-width kontras tinggi */
+        .clean-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            margin-bottom: 10px;
+        }
+        table.clean-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.79rem;
+            font-variant-numeric: tabular-nums;
+            background: #ffffff;
+            color: #0f172a;
+        }
+        table.clean-tbl th {
+            background: #f1f5f9;
+            color: #1e293b;
+            font-weight: 700;
+            padding: 8px 9px;
+            text-align: left;
+            border-bottom: 2px solid #cbd5e1;
+            border-right: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        table.clean-tbl th.num, table.clean-tbl td.num { text-align: right; }
+        table.clean-tbl th.ctr, table.clean-tbl td.ctr { text-align: center; }
+        table.clean-tbl td {
+            padding: 7px 9px;
+            border-bottom: 1px solid #e2e8f0;
+            border-right: 1px solid #f1f5f9;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+        table.clean-tbl tr:nth-child(even) td { background: #f8fafc; }
+        table.clean-tbl tr:hover td { background: #eff6ff; }
+        .r-pill {
+            display: inline-block; padding: 2px 8px; border-radius: 999px;
+            font-size: 0.72rem; font-weight: 700;
+        }
+        .r-tinggi { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .r-sedang { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .r-rendah { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
 
         /* Sidebar terang, rapi, dan kontras tinggi */
         section[data-testid="stSidebar"] {
@@ -369,20 +447,48 @@ def ratio_class(val: float, std: float) -> str:
 
 
 def apply_chart_theme(ch):
-    """Terapkan tema hanya SEKALI di akhir (aman untuk Altair v5/v6 termasuk LayerChart)."""
+    """Paksa latar putih bersih & teks gelap tajam di semua mode browser (terang/gelap)."""
     return (
-        ch.configure_view(stroke=None)
+        ch.configure(background="#ffffff")
+        .configure_view(fill="#ffffff", stroke="#e2e8f0")
+        .configure_title(color="#0f172a", fontSize=13, fontWeight="bold", anchor="start")
         .configure_axis(
             gridColor="#e2e8f0",
-            domainColor="#cbd5e1",
-            tickColor="#cbd5e1",
-            labelColor="#334155",
+            domainColor="#94a3b8",
+            tickColor="#94a3b8",
+            labelColor="#1e293b",
             titleColor="#0f172a",
             labelFontSize=11,
             titleFontSize=11,
         )
-        .configure_legend(labelColor="#334155", titleColor="#0f172a", orient="top")
+        .configure_legend(labelColor="#1e293b", titleColor="#0f172a", orient="top")
     )
+
+
+def render_clean_table(df_in: pd.DataFrame, num_cols=None, ctr_cols=None, badge_col=None) -> str:
+    """Render tabel HTML putih bersih, full-width, kontras tinggi (kebal dark mode)."""
+    num_set = set(num_cols or [])
+    ctr_set = set(ctr_cols or [])
+    if df_in.empty:
+        return "<p style='color:#64748b;padding:10px;'>Tidak ada data.</p>"
+    cols = list(df_in.columns)
+    th = []
+    for c in cols:
+        cls = "num" if c in num_set else ("ctr" if c in ctr_set else "")
+        th.append(f"<th class='{cls}'>{html.escape(str(c))}</th>")
+    rows = []
+    for row in df_in.itertuples(index=False, name=None):
+        tds = []
+        for c, val in zip(cols, row):
+            s = "" if pd.isna(val) else str(val)
+            if badge_col and c == badge_col:
+                bcls = "r-tinggi" if s == "Tinggi" else ("r-sedang" if s == "Sedang" else "r-rendah")
+                tds.append(f"<td class='ctr'><span class='r-pill {bcls}'>{html.escape(s)}</span></td>")
+            else:
+                cls = "num" if c in num_set else ("ctr" if c in ctr_set else "")
+                tds.append(f"<td class='{cls}'>{html.escape(s)}</td>")
+        rows.append("<tr>" + "".join(tds) + "</tr>")
+    return f"<div class='clean-table-wrap'><table class='clean-tbl'><thead><tr>{''.join(th)}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
 
 
 @st.cache_data(ttl=120)
@@ -1022,20 +1128,24 @@ elif menu == "Ringkasan Unit & Biaya":
         disp_unit["Total_KM_Store"] = disp_unit["Total_KM_Store"].round(0).astype(int)
         disp_unit["Gap_KM"] = disp_unit["Gap_KM"].round(0).astype(int)
         disp_unit["Total_Liter"] = disp_unit["Total_Liter"].round(2)
-        st.dataframe(
-            disp_unit[
-                [
-                    "Nopol", "Nama", "Area", "Siklus", "Total_KM", "Total_KM_Store",
-                    "Gap_KM", "Total_Liter", "Std_Ratio", "Ratio_Aktual",
-                    "BBM_Struk", "Kerugian_Boros", "Selisih_Net",
-                ]
-            ].rename(columns={
-                "Total_KM": "KM Actual", "Total_KM_Store": "KM Store", "Gap_KM": "Gap KM",
-                "Total_Liter": "Liter", "Std_Ratio": "Std", "Ratio_Aktual": "Avg Ratio",
-                "BBM_Struk": "BBM Struk", "Kerugian_Boros": "Kerugian Boros", "Selisih_Net": "Selisih Net",
-            }),
-            use_container_width=True,
-            hide_index=True,
+        unit_tbl = disp_unit[
+            [
+                "Nopol", "Nama", "Area", "Siklus", "Total_KM", "Total_KM_Store",
+                "Gap_KM", "Total_Liter", "Std_Ratio", "Ratio_Aktual",
+                "BBM_Struk", "Kerugian_Boros", "Selisih_Net",
+            ]
+        ].rename(columns={
+            "Total_KM": "KM Actual", "Total_KM_Store": "KM Store", "Gap_KM": "Gap KM",
+            "Total_Liter": "Liter", "Std_Ratio": "Std", "Ratio_Aktual": "Avg Ratio",
+            "BBM_Struk": "BBM Struk", "Kerugian_Boros": "Kerugian Boros", "Selisih_Net": "Selisih Net",
+        })
+        st.markdown(
+            render_clean_table(
+                unit_tbl,
+                num_cols=["Siklus", "KM Actual", "KM Store", "Gap KM", "Liter", "BBM Struk", "Kerugian Boros", "Selisih Net"],
+                ctr_cols=["Std", "Avg Ratio"],
+            ),
+            unsafe_allow_html=True,
         )
         st.download_button(
             "Download Rekap Unit (CSV)",
@@ -1147,22 +1257,25 @@ elif menu == "Ketidaksesuaian KM Store":
         disp_store["% Tidak Sesuai"] = disp_store["Pct_Mismatch"].apply(fmt_pct)
         disp_store["% > Store"] = disp_store["Pct_Lebih"].apply(fmt_pct)
         disp_store["Est_Biaya_Lebih"] = disp_store["Est_Biaya_Lebih"].apply(fmt_rp)
-        st.dataframe(
-            disp_store[
-                [
-                    "Id_Store", "Jumlah_Trip", "Trip_Tidak_Sesuai", "Trip_Lebih", "Trip_Kurang",
-                    "KM_Store", "Rata_KM_Aktual", "Selisih_Rata", "Selisih_Maks",
-                    "% Tidak Sesuai", "% > Store", "Est_Biaya_Lebih",
-                ]
-            ].rename(columns={
-                "Jumlah_Trip": "Trip", "Trip_Tidak_Sesuai": "Mismatch",
-                "Trip_Lebih": "> Store", "Trip_Kurang": "< Store",
-                "KM_Store": "KM Store", "Rata_KM_Aktual": "Rata Actual",
-                "Selisih_Rata": "Rata Δ KM", "Selisih_Maks": "Maks Δ KM",
-                "Est_Biaya_Lebih": "Est. Biaya Lebih",
-            }),
-            use_container_width=True,
-            hide_index=True,
+        store_tbl = disp_store[
+            [
+                "Id_Store", "Jumlah_Trip", "Trip_Tidak_Sesuai", "Trip_Lebih", "Trip_Kurang",
+                "KM_Store", "Rata_KM_Aktual", "Selisih_Rata", "Selisih_Maks",
+                "% Tidak Sesuai", "% > Store", "Est_Biaya_Lebih",
+            ]
+        ].rename(columns={
+            "Jumlah_Trip": "Trip", "Trip_Tidak_Sesuai": "Mismatch",
+            "Trip_Lebih": "> Store", "Trip_Kurang": "< Store",
+            "KM_Store": "KM Store", "Rata_KM_Aktual": "Rata Actual",
+            "Selisih_Rata": "Rata Δ KM", "Selisih_Maks": "Maks Δ KM",
+            "Est_Biaya_Lebih": "Est. Biaya Lebih",
+        })
+        st.markdown(
+            render_clean_table(
+                store_tbl,
+                num_cols=["Trip", "Mismatch", "> Store", "< Store", "KM Store", "Rata Actual", "Rata Δ KM", "Maks Δ KM", "% Tidak Sesuai", "% > Store", "Est. Biaya Lebih"],
+            ),
+            unsafe_allow_html=True,
         )
         st.download_button(
             "Download Analisa KM Store (CSV)",
@@ -1200,44 +1313,37 @@ elif menu == "Gap Akumulasi Pengisian":
 
         gc1, gc2 = st.columns(2)
         with gc1:
-            sc_df = gap_df.copy()
-            over_lbl = f"Over ≥ {gap_km_thresh} km"
-            under_lbl = f"Under ≤ -{gap_km_thresh} km"
-            sc_df["Status_Gap"] = np.where(
-                sc_df["gap_km_akum"] >= gap_km_thresh, over_lbl,
-                np.where(sc_df["gap_km_akum"] <= -gap_km_thresh, under_lbl, "Wajar"),
+            cmp_df = gap_df.sort_values("gap_km_akum", ascending=False).head(10).copy()
+            cmp_df["Label"] = cmp_df["tgl_str"].str[5:] + " | " + cmp_df["Nopol"]
+            order_lbl = cmp_df["Label"].tolist()
+            cmp_long = cmp_df.melt(
+                id_vars=["Label", "Nama", "gap_km_akum"],
+                value_vars=["km_store_akum", "delta_km"],
+                var_name="Tipe",
+                value_name="KM",
             )
-            # FIX Altair v6: JANGAN bungkus ch_sc dengan apply_chart_theme sebelum di-layer!
-            ch_sc = (
-                alt.Chart(sc_df)
-                .mark_circle(size=75, opacity=0.8)
+            cmp_long["Tipe"] = cmp_long["Tipe"].map({"km_store_akum": "KM Store", "delta_km": "KM Actual"})
+            ch_cmp = apply_chart_theme(
+                alt.Chart(cmp_long)
+                .mark_bar(cornerRadiusEnd=3)
                 .encode(
-                    x=alt.X("km_store_akum:Q", title="KM Store Akumulasi"),
-                    y=alt.Y("delta_km:Q", title="KM Actual Akumulasi"),
+                    y=alt.Y("Label:N", sort=order_lbl, title=None),
+                    yOffset="Tipe:N",
+                    x=alt.X("KM:Q", title="Kilometer (KM)"),
                     color=alt.Color(
-                        "Status_Gap:N",
-                        scale=alt.Scale(domain=[over_lbl, "Wajar", under_lbl], range=["#dc2626", "#1e3a8a", "#16a34a"]),
+                        "Tipe:N",
+                        scale=alt.Scale(domain=["KM Store", "KM Actual"], range=["#2563eb", "#dc2626"]),
+                        title=None,
                     ),
                     tooltip=[
-                        "tgl_str", "Nopol", "Nama", "carry_days",
-                        alt.Tooltip("km_store_akum:Q", format=",.0f", title="KM Store"),
-                        alt.Tooltip("delta_km:Q", format=",.0f", title="KM Actual"),
-                        alt.Tooltip("gap_km_akum:Q", format=",.0f", title="Gap KM"),
-                        alt.Tooltip("ratio_aktual:Q", format=".2f", title="Ratio Actual"),
-                        alt.Tooltip("ratio_store:Q", format=".2f", title="Ratio Store"),
+                        "Label", "Nama", "Tipe",
+                        alt.Tooltip("KM:Q", format=",.0f", title="KM"),
+                        alt.Tooltip("gap_km_akum:Q", format="+,.0f", title="Gap (Actual - Store)"),
                     ],
                 )
+                .properties(height=330, title="Perbandingan KM Store vs KM Actual (Top 10 Gap)")
             )
-            diag_max = float(max(sc_df["km_store_akum"].max(), sc_df["delta_km"].max(), 100.0))
-            diag_line = (
-                alt.Chart(pd.DataFrame({"x": [0, diag_max], "y": [0, diag_max]}))
-                .mark_line(color="#64748b", strokeDash=[5, 4])
-                .encode(x="x:Q", y="y:Q")
-            )
-            st.altair_chart(
-                apply_chart_theme((ch_sc + diag_line).properties(height=320, title="Scatter KM Store vs KM Actual")),
-                use_container_width=True,
-            )
+            st.altair_chart(ch_cmp, use_container_width=True)
 
         with gc2:
             top_gap = gap_df.sort_values("gap_km_akum", ascending=False).head(12).copy()
@@ -1279,16 +1385,20 @@ elif menu == "Gap Akumulasi Pengisian":
         gap_disp["std_num"] = gap_disp["std_num"].apply(fmt_ratio)
         gap_disp["biaya_gap_km"] = gap_disp["biaya_gap_km"].apply(fmt_rp)
         gap_disp["kerugian_boros"] = gap_disp["kerugian_boros"].apply(fmt_rp)
-        st.dataframe(
-            gap_disp.rename(columns={
-                "tgl_str": "Tgl Isi", "carry_days": "Hari Akum", "Id_Store": "Store Terakumulasi",
-                "km_store_akum": "KM Store", "delta_km": "KM Actual", "gap_km_akum": "Gap KM",
-                "gap_pct_akum": "Gap %", "liter_aktual": "Liter", "ratio_store": "Ratio Store",
-                "ratio_aktual": "Ratio Actual", "std_num": "Std", "biaya_gap_km": "Est. Biaya Gap",
-                "kerugian_boros": "Kerugian Boros", "status_ratio": "Status",
-            }),
-            use_container_width=True,
-            hide_index=True,
+        gap_tbl = gap_disp.rename(columns={
+            "tgl_str": "Tgl Isi", "carry_days": "Hari Akum", "Id_Store": "Store Terakumulasi",
+            "km_store_akum": "KM Store", "delta_km": "KM Actual", "gap_km_akum": "Gap KM",
+            "gap_pct_akum": "Gap %", "liter_aktual": "Liter", "ratio_store": "Ratio Store",
+            "ratio_aktual": "Ratio Actual", "std_num": "Std", "biaya_gap_km": "Est. Biaya Gap",
+            "kerugian_boros": "Kerugian Boros", "status_ratio": "Status",
+        })
+        st.markdown(
+            render_clean_table(
+                gap_tbl,
+                num_cols=["Hari Akum", "KM Store", "KM Actual", "Gap KM", "Gap %", "Liter", "Est. Biaya Gap", "Kerugian Boros"],
+                ctr_cols=["Tgl Isi", "Ratio Store", "Ratio Actual", "Std", "Status"],
+            ),
+            unsafe_allow_html=True,
         )
         st.download_button(
             "Download Gap Akumulasi Pengisian (CSV)",
@@ -1343,49 +1453,51 @@ elif menu == "Indikasi Fraud & Audit":
                 unsafe_allow_html=True,
             )
 
-        ac1, ac2 = st.columns([1.2, 1])
-        with ac1:
-            disp_aud = audit_unit_df.copy()
-            disp_aud["Std_Ratio"] = disp_aud["Std_Ratio"].apply(fmt_ratio)
-            disp_aud["Avg_Ratio"] = disp_aud["Avg_Ratio"].apply(fmt_ratio)
-            disp_aud["Kerugian_Boros"] = disp_aud["Kerugian_Boros"].apply(fmt_rp)
-            disp_aud["Biaya_Gap_KM"] = disp_aud["Biaya_Gap_KM"].apply(fmt_rp)
-            st.dataframe(
-                disp_aud[
-                    [
-                        "Level_Risiko", "Skor_Risiko", "Nopol", "Nama", "Area", "Siklus",
-                        "Avg_Ratio", "Std_Ratio", "Kerugian_Boros", "Biaya_Gap_KM",
-                        "Cnt_Boros", "Cnt_Gap_KM", "Cnt_Harga", "Saran_Audit",
-                    ]
-                ].rename(columns={
-                    "Level_Risiko": "Risiko", "Skor_Risiko": "Skor", "Avg_Ratio": "Ratio",
-                    "Std_Ratio": "Std", "Kerugian_Boros": "Kerugian Rp", "Biaya_Gap_KM": "Biaya Gap KM",
-                    "Cnt_Boros": "#Boros", "Cnt_Gap_KM": "#GapKM", "Cnt_Harga": "#Harga",
-                    "Saran_Audit": "Saran Audit",
-                }),
-                use_container_width=True,
-                hide_index=True,
+        disp_aud = audit_unit_df.copy()
+        disp_aud["Std_Ratio"] = disp_aud["Std_Ratio"].apply(fmt_ratio)
+        disp_aud["Avg_Ratio"] = disp_aud["Avg_Ratio"].apply(fmt_ratio)
+        disp_aud["Kerugian_Boros"] = disp_aud["Kerugian_Boros"].apply(fmt_rp)
+        disp_aud["Biaya_Gap_KM"] = disp_aud["Biaya_Gap_KM"].apply(fmt_rp)
+        aud_tbl = disp_aud[
+            [
+                "Level_Risiko", "Skor_Risiko", "Nopol", "Nama", "Area", "Siklus",
+                "Avg_Ratio", "Std_Ratio", "Kerugian_Boros", "Biaya_Gap_KM",
+                "Cnt_Boros", "Cnt_Gap_KM", "Cnt_Harga", "Saran_Audit",
+            ]
+        ].rename(columns={
+            "Level_Risiko": "Risiko", "Skor_Risiko": "Skor", "Avg_Ratio": "Ratio",
+            "Std_Ratio": "Std", "Kerugian_Boros": "Kerugian Rp", "Biaya_Gap_KM": "Biaya Gap KM",
+            "Cnt_Boros": "#Boros", "Cnt_Gap_KM": "#GapKM", "Cnt_Harga": "#Harga",
+            "Saran_Audit": "Saran Audit",
+        })
+        st.markdown(
+            render_clean_table(
+                aud_tbl,
+                num_cols=["Skor", "Siklus", "Kerugian Rp", "Biaya Gap KM", "#Boros", "#GapKM", "#Harga"],
+                ctr_cols=["Risiko", "Ratio", "Std"],
+                badge_col="Risiko",
+            ),
+            unsafe_allow_html=True,
+        )
+        ch_risk = apply_chart_theme(
+            alt.Chart(audit_unit_df.head(12))
+            .mark_bar(cornerRadiusEnd=4)
+            .encode(
+                x=alt.X("Skor_Risiko:Q", title="Skor Risiko (0-100)", scale=alt.Scale(domain=[0, 100])),
+                y=alt.Y("Nopol:N", sort="-x", title=None),
+                color=alt.Color(
+                    "Level_Risiko:N",
+                    scale=alt.Scale(domain=["Tinggi", "Sedang", "Rendah"], range=["#dc2626", "#f59e0b", "#16a34a"]),
+                ),
+                tooltip=[
+                    "Nopol", "Nama", "Skor_Risiko", "Level_Risiko",
+                    alt.Tooltip("Kerugian_Boros:Q", format=",.0f", title="Kerugian Rp"),
+                    "Cnt_Boros", "Cnt_Gap_KM", "Cnt_Harga",
+                ],
             )
-        with ac2:
-            ch_risk = apply_chart_theme(
-                alt.Chart(audit_unit_df.head(12))
-                .mark_bar(cornerRadiusEnd=4)
-                .encode(
-                    x=alt.X("Skor_Risiko:Q", title="Skor Risiko (0-100)", scale=alt.Scale(domain=[0, 100])),
-                    y=alt.Y("Nopol:N", sort="-x", title=None),
-                    color=alt.Color(
-                        "Level_Risiko:N",
-                        scale=alt.Scale(domain=["Tinggi", "Sedang", "Rendah"], range=["#dc2626", "#f59e0b", "#16a34a"]),
-                    ),
-                    tooltip=[
-                        "Nopol", "Nama", "Skor_Risiko", "Level_Risiko",
-                        alt.Tooltip("Kerugian_Boros:Q", format=",.0f", title="Kerugian Rp"),
-                        "Cnt_Boros", "Cnt_Gap_KM", "Cnt_Harga",
-                    ],
-                )
-                .properties(height=340, title="Top 12 Unit Berdasarkan Skor Risiko")
-            )
-            st.altair_chart(ch_risk, use_container_width=True)
+            .properties(height=300, title="Top 12 Unit Berdasarkan Skor Risiko")
+        )
+        st.altair_chart(ch_risk, use_container_width=True)
 
         st.download_button(
             "Download Prioritas Audit Unit (CSV)",
@@ -1418,16 +1530,20 @@ elif menu == "Indikasi Fraud & Audit":
         det_disp["std_num"] = det_disp["std_num"].apply(fmt_ratio)
         det_disp["ratio_aktual"] = det_disp["ratio_aktual"].apply(fmt_ratio)
         det_disp["kerugian_boros"] = det_disp["kerugian_boros"].apply(fmt_rp)
-        st.dataframe(
-            det_disp.rename(columns={
-                "tgl_str": "Tanggal", "Id_Store": "Store", "Tipe_Hitung": "Siklus",
-                "km_store_akum": "KM Store", "delta_km": "KM Actual", "gap_km_akum": "Gap KM",
-                "liter_aktual": "Liter", "bbm_struk": "BBM Struk", "harga_efektif": "Harga/L",
-                "std_num": "Std", "ratio_aktual": "Ratio", "kerugian_boros": "Kerugian Rp",
-                "Jumlah_Flag": "#Flag", "Alasan_Flag": "Indikasi / Keterangan",
-            }),
-            use_container_width=True,
-            hide_index=True,
+        det_tbl = det_disp.rename(columns={
+            "tgl_str": "Tanggal", "Id_Store": "Store", "Tipe_Hitung": "Siklus",
+            "km_store_akum": "KM Store", "delta_km": "KM Actual", "gap_km_akum": "Gap KM",
+            "liter_aktual": "Liter", "bbm_struk": "BBM Struk", "harga_efektif": "Harga/L",
+            "std_num": "Std", "ratio_aktual": "Ratio", "kerugian_boros": "Kerugian Rp",
+            "Jumlah_Flag": "#Flag", "Alasan_Flag": "Indikasi / Keterangan",
+        })
+        st.markdown(
+            render_clean_table(
+                det_tbl,
+                num_cols=["KM Store", "KM Actual", "Gap KM", "Liter", "BBM Struk", "Harga/L", "Kerugian Rp", "#Flag"],
+                ctr_cols=["Tanggal", "Std", "Ratio"],
+            ),
+            unsafe_allow_html=True,
         )
         st.download_button(
             "Download Detail Siklus & Flag (CSV)",
