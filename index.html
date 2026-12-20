@@ -505,7 +505,7 @@
           </div>
           <label class="side-check">
             <input type="checkbox" id="chkExcl15" checked />
-            <span>Kecualikan 15 Des 2026 di analisa KM Store</span>
+            <span>Kecualikan 15 Des 2026 di semua analisa KM Store / Gap (Ratio tetap ikut)</span>
           </label>
           <div style="margin-top:8px;">
             <button class="btn btn-primary btn-sm" style="width:100%;" id="btnReloadCsv">↻ Muat Ulang CSV</button>
@@ -928,14 +928,17 @@
     const medHarga = median(state.filteredCycles.map(r => r.hargaEff).filter(x => x > 0));
     state.medHarga = medHarga;
 
+    const excl15 = document.getElementById('chkExcl15').checked;
     const auditCycles = state.filteredCycles.map(r => {
+      const skipStoreGap = excl15 && r.ymd === '2026-12-15';
       const fBoros = r.status === 'Boros (< Std)';
-      const fGap = isFinite(r.gapKm) && (r.gapKm >= gapKmThr || r.gapPct >= gapPctThr);
-      const fGapNeg = isFinite(r.gapKm) && r.gapKm <= -gapKmThr;
+      const fGap = !skipStoreGap && isFinite(r.gapKm) && (r.gapKm >= gapKmThr || r.gapPct >= gapPctThr);
+      const fGapNeg = !skipStoreGap && isFinite(r.gapKm) && r.gapKm <= -gapKmThr;
       const fHarga = isFinite(medHarga) && r.hargaEff > medHarga * (1 + priceThr / 100);
       const fEkstrem = isFinite(r.std) && r.std > 0 && (r.ratioAct < r.std * 0.65 || r.ratioAct > r.std * 1.45);
       const tags = [];
       if (fBoros) tags.push(`Boros (${fmtRatio(r.ratioAct)} vs ${fmtRatio(r.std)})`);
+      if (skipStoreGap && isFinite(r.gapKm) && r.gapKm > 0) tags.push('Gap 15 Des dikecualikan (data awal)');
       if (fGap) tags.push(`KM Actual > Store (+${fmtNum(r.gapKm)} km / +${fmtNum(r.gapPct,0)}%)`);
       if (fGapNeg) tags.push(`KM Actual << Store (${fmtNum(r.gapKm)} km)`);
       if (fHarga) tags.push(`Harga/L tinggi (${fmtRp(r.hargaEff)})`);
@@ -961,7 +964,7 @@
       u.liter += r.liter;
       u.struk += r.struk;
       u.loss += r.kerugianBoros;
-      if (r.biayaGap > 0) u.biayaGap += r.biayaGap;
+      if (!(excl15 && r.ymd === '2026-12-15') && r.biayaGap > 0) u.biayaGap += r.biayaGap;
       if (r.fBoros) u.cBoros += 1;
       if (r.fGap) u.cGap += 1;
       if (r.fHarga) u.cHarga += 1;
@@ -1002,8 +1005,10 @@
     const netRp = f.reduce((a,r) => a + r.selisihRpNet, 0);
     const nBoros = f.filter(r => r.status === 'Boros (< Std)').length;
     const pctBoros = f.length ? (nBoros / f.length) * 100 : 0;
-    const gapPosCost = f.filter(r => r.biayaGap > 0).reduce((a,r) => a + r.biayaGap, 0);
-    const gapKmTot = f.filter(r => isFinite(r.gapKm)).reduce((a,r) => a + r.gapKm, 0);
+    const excl15Kpi = document.getElementById('chkExcl15').checked;
+    const fGapOnly = f.filter(r => !excl15Kpi || r.ymd !== '2026-12-15');
+    const gapPosCost = fGapOnly.filter(r => r.biayaGap > 0).reduce((a,r) => a + r.biayaGap, 0);
+    const gapKmTot = fGapOnly.filter(r => isFinite(r.gapKm)).reduce((a,r) => a + r.gapKm, 0);
     const highRisk = state.auditUnits.filter(u => u.level === 'Tinggi').length;
 
     document.getElementById('kStruk').textContent = fmtRp(totStruk);
@@ -1294,9 +1299,10 @@
   }
 
   function renderGap(box) {
-    const g = state.filteredCycles.filter(r => r.kmStore > 0).sort((a,b) => b.gapKm - a.gapKm);
+    const excl15 = document.getElementById('chkExcl15').checked;
+    const g = state.filteredCycles.filter(r => r.kmStore > 0 && (!excl15 || r.ymd !== '2026-12-15')).sort((a,b) => b.gapKm - a.gapKm);
     if (!g.length) {
-      box.innerHTML = '<div class="sec-box">Tidak ada siklus pengisian BBM dengan data KM Store.</div>';
+      box.innerHTML = '<div class="sec-box">Tidak ada siklus pengisian BBM dengan data KM Store (selain tgl 15 Des).</div>';
       return;
     }
     const totAct = g.reduce((a,r) => a + r.kmActual, 0);
@@ -1308,7 +1314,7 @@
 
     box.innerHTML = `
       <div class="note-box">
-        <b>Akumulasi pada ${g.length} Siklus Isi BBM:</b> KM Actual <b>${fmtNum(totAct)} km</b> vs KM Store <b>${fmtNum(totSt)} km</b>
+        <b>Akumulasi pada ${g.length} Siklus Isi BBM (${excl15 ? 'tgl 15 Des dikecualikan — Ratio tetap ikut' : 'semua tanggal'}):</b> KM Actual <b>${fmtNum(totAct)} km</b> vs KM Store <b>${fmtNum(totSt)} km</b>
         &rarr; Gap bersih <b>${diff>=0?'+':''}${fmtNum(diff)} km (${pct>=0?'+':''}${fmtPct(pct)})</b>.
         <b>${overCnt} pengisian</b> melebihi KM Store (est. dampak biaya <b>${fmtRp(biayaOver)}</b>).
       </div>
@@ -1554,7 +1560,7 @@
   document.getElementById('btnApply').addEventListener('click', applyFilters);
   document.getElementById('btnRefresh').addEventListener('click', loadCsv);
   document.getElementById('btnReloadCsv').addEventListener('click', loadCsv);
-  document.getElementById('chkExcl15').addEventListener('change', renderActiveTab);
+  document.getElementById('chkExcl15').addEventListener('change', () => { computeAudit(); updateKPIs(); renderActiveTab(); });
   ['thrGapPct','thrGapKm','thrPricePct'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => { computeAudit(); updateKPIs(); renderActiveTab(); });
   });
