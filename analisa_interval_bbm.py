@@ -1,4 +1,5 @@
 import io
+import re
 import html
 import numpy as np
 import pandas as pd
@@ -358,6 +359,7 @@ def parse_id_num(series: pd.Series) -> pd.Series:
         neg = s.startswith("(") and s.endswith(")")
         if neg:
             s = s[1:-1]
+        s = re.sub(r'^1\s*:\s*', '', s, flags=re.I)
         s = s.replace("Rp", "").replace("rp", "").replace(" ", "")
         # Jika ada koma dan titik -> titik ribuan, koma desimal
         if "," in s and "." in s:
@@ -431,7 +433,7 @@ def siapkan_data(raw: pd.DataFrame):
 
     tgl_closing = pd.to_datetime(col_or_empty("Tgl_Closing_Trip"), errors="coerce")
     tgl_pengajuan = pd.to_datetime(col_or_empty("Tgl_Pengajuan"), errors="coerce")
-    df["tgl_efektif"] = tgl_closing.fillna(tgl_pengajuan)
+    df["tgl_efektif"] = tgl_pengajuan.fillna(tgl_closing)
     df["tgl_str"] = df["tgl_efektif"].dt.strftime("%Y-%m-%d")
 
     df["odo_awal"] = parse_id_num(col_or_empty("Odometer_Awal"))
@@ -646,7 +648,8 @@ if sel_sub != "Semua Area" and sel_sub != "Semua Sub Area":
     f = f[f["Sub Area"] == sel_sub]
     km_f = km_f[km_f["Sub Area"] == sel_sub]
 if isinstance(date_range, (list, tuple)) and len(date_range) == 2:
-    d_start, d_end = pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1])
+    d_start = pd.to_datetime(date_range[0])
+    d_end = pd.to_datetime(date_range[1]) + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
     f = f[(f["tgl_efektif"] >= d_start) & (f["tgl_efektif"] <= d_end)]
     km_f = km_f[(km_f["tgl_efektif"] >= d_start) & (km_f["tgl_efektif"] <= d_end)]
 if search_q.strip():
