@@ -406,11 +406,13 @@ def fmt_pct(val: float) -> str:
 def ratio_class(val: float, std: float) -> str:
     if pd.isna(val) or pd.isna(std) or val <= 0 or std <= 0:
         return "cell-empty"
-    if val < std:
+    v_r = round(float(val), 2)
+    s_r = round(float(std), 2)
+    if abs(v_r - s_r) <= 0.01:
+        return "cell-sesuai"
+    if v_r < s_r:
         return "cell-boros"
-    if val >= std + 0.30:
-        return "cell-atas"
-    return "cell-sesuai"
+    return "cell-atas"
 
 
 @st.cache_data(ttl=120)
@@ -425,22 +427,32 @@ def siapkan_data(raw: pd.DataFrame):
     def col_or_empty(name: str) -> pd.Series:
         return df[name] if name in df.columns else pd.Series("", index=df.index, dtype=str)
 
+    df["NIK_Driver"] = col_or_empty("NIK_Driver").astype(str).str.strip()
     df["Nopol"] = col_or_empty("Nopol").astype(str).str.strip().str.upper()
     df["Nama"] = col_or_empty("Nama").astype(str).str.strip().str.upper()
     df["Area"] = col_or_empty("Area").astype(str).str.strip()
     df["Sub Area"] = col_or_empty("Sub Area").astype(str).str.strip()
     df["Id_Store"] = col_or_empty("Id_Store").astype(str).str.strip().str.upper()
 
-    tgl_closing = pd.to_datetime(col_or_empty("Tgl_Closing_Trip"), errors="coerce")
+    # Urutan prioritas tanggal persis ControlRatio.gs:
+    # Tgl_Pengajuan || Tgl_Order || Tgl_Closing_Trip || Tgl_Closing
     tgl_pengajuan = pd.to_datetime(col_or_empty("Tgl_Pengajuan"), errors="coerce")
-    df["tgl_efektif"] = tgl_pengajuan.fillna(tgl_closing)
+    tgl_order = pd.to_datetime(col_or_empty("Tgl_Order"), errors="coerce")
+    tgl_closing_trip = pd.to_datetime(col_or_empty("Tgl_Closing_Trip"), errors="coerce")
+    tgl_closing = pd.to_datetime(col_or_empty("Tgl_Closing"), errors="coerce")
+    df["tgl_efektif"] = (
+        tgl_pengajuan
+        .fillna(tgl_order)
+        .fillna(tgl_closing_trip)
+        .fillna(tgl_closing)
+    )
     df["tgl_str"] = df["tgl_efektif"].dt.strftime("%Y-%m-%d")
 
     df["odo_awal"] = parse_id_num(col_or_empty("Odometer_Awal"))
     df["odo_akhir"] = parse_id_num(col_or_empty("Odometer_Akhir"))
-    df["km_bmover"] = parse_id_num(col_or_empty("Total_KM_Bmover"))
+    df["km_bmover"] = parse_id_num(col_or_empty("Total_KM_Bmover")).fillna(0.0)
     df["km_store"] = parse_id_num(col_or_empty("KM_Store"))
-    df["liter_aktual"] = parse_id_num(col_or_empty("Liter_Actual"))
+    df["liter_aktual"] = parse_id_num(col_or_empty("Liter_Actual")).fillna(0.0)
     df["std_num"] = parse_id_num(col_or_empty("std_ratio"))
 
     # Nominal aktual murni dari BBM_Struk saja
@@ -467,53 +479,128 @@ def siapkan_data(raw: pd.DataFrame):
         km_store_df["km_bmover"],
     )
 
-    # Basis perhitungan Interval BBM: HANYA transaksi dengan BBM_Struk > 0
-    d = df.dropna(subset=["Nopol", "tgl_efektif", "odo_akhir", "liter_aktual", "std_num"]).copy()
-    d = d[
-        (d["Nopol"] != "")
-        & (d["liter_aktual"] > 0)
-        & (d["odo_akhir"] > 0)
-        & (d["std_num"] > 0)
-        & (d["bbm_struk"] > 0)
-    ]
-    d = d.sort_values(["Nopol", "tgl_efektif", "odo_akhir"]).reset_index(drop=True)
+    # ==========================================================
+    # BASIS FILL-TO-FILL PERSIS ControlRatio.gs:
+    # Group by (NIK_Driver + Nopol), agregasi per tanggal (tgl_str),
+    # akumulasi Total_KM_Bmover dari hari tanpa isi BBM (Liter = 0)
+    # sampai tanggal pengisian BBM berikutnya (carry-over lintas bulan).
+    # ==========================================================
+    base = df[df["tgl_str"].notna() & (df["tgl_str"] != "") & (df["Nopol"] != "")].copy()
+    base["group_key"] = base["NIK_Driver"].fillna("") + "||" + base["Nopol"].fillna("")
 
-    d["prev_odo_akhir"] = d.groupby("Nopol")["odo_akhir"].shift(1)
-    d["is_awal"] = d["prev_odo_akhir"].isna()
+    # Ambil std_ratio pertama yang valid (> 0) per group_key seperti ControlRatio.gs
+    std_map = {}
+    for gkey, gdf in base.groupby("group_key", sort=False):
+        pos_std = gdf["std_num"].dropna()
+        pos_std = pos_std[pos_std > 0]
+        std_map[gkey] = float(pos_std.iloc[0]) if not pos_std.empty else np.nan
 
-    delta_awal = (d["odo_akhir"] - d["odo_awal"]).where(
-        d["odo_awal"].notna() & (d["odo_awal"] > 0) & ((d["odo_akhir"] - d["odo_awal"]) > 0),
-        d["km_bmover"],
+    def _join_unique(s):
+        vals = [str(x).strip() for x in s if pd.notna(x) and str(x).strip() != ""]
+        return ", ".join(dict.fromkeys(vals))
+
+    daily = (
+        base.groupby(["group_key", "NIK_Driver", "Nama", "Nopol", "tgl_str"], as_index=False)
+        .agg(
+            Area=("Area", lambda s: next((str(x).strip() for x in s if str(x).strip()), "")),
+            Sub_Area=("Sub Area", lambda s: next((str(x).strip() for x in s if str(x).strip()), "")),
+            Id_Store=("Id_Store", _join_unique),
+            odo_awal=("odo_awal", lambda s: s[s > 0].min() if (s > 0).any() else np.nan),
+            odo_akhir=("odo_akhir", lambda s: s[s > 0].max() if (s > 0).any() else np.nan),
+            km_day=("km_bmover", "sum"),
+            liter_aktual=("liter_aktual", "sum"),
+            bbm_struk=("bbm_struk", "sum"),
+            harga_act=("harga_efektif", lambda s: s[s > 0].median() if (s > 0).any() else np.nan),
+            jml_trip=("km_bmover", "count"),
+        )
+        .sort_values(["group_key", "tgl_str"])
+        .reset_index(drop=True)
     )
-    delta_lanjut = d["odo_akhir"] - d["prev_odo_akhir"]
-    d["delta_km"] = np.where(d["is_awal"], delta_awal, delta_lanjut)
-    d["Tipe_Hitung"] = np.where(d["is_awal"], "AWAL (Odo/Bmover)", "INTERVAL (Prev Odo)")
+    daily = daily.rename(columns={"Sub_Area": "Sub Area"})
 
-    valid_mask = d["delta_km"] > 0
-    d["ratio_aktual"] = np.where(valid_mask, d["delta_km"] / d["liter_aktual"], np.nan)
-    d["liter_target"] = np.where(valid_mask, d["delta_km"] / d["std_num"], np.nan)
-    d["selisih_liter"] = np.where(valid_mask, d["liter_aktual"] - d["liter_target"], np.nan)
+    rows_out = []
+    for gkey, gdf in daily.groupby("group_key", sort=False):
+        std_val = std_map.get(gkey, np.nan)
+        cum_km = 0.0
+        cum_days = 0
 
-    # Kerugian/selisih rupiah murni berbasis harga efektif dari struk
-    d["selisih_rp_net"] = np.where(
-        valid_mask & (d["harga_efektif"] > 0),
-        d["selisih_liter"] * d["harga_efektif"],
-        0.0,
-    )
-    # Hanya baris boros (ratio < std) yang dihitung sebagai kerugian
-    d["kerugian_boros"] = np.where(d["selisih_rp_net"] > 0, d["selisih_rp_net"], 0.0)
-    d["status_ratio"] = np.where(
-        ~valid_mask,
-        "Data KM Tidak Valid",
-        np.where(
-            d["ratio_aktual"] < d["std_num"],
-            "Boros (< Std)",
-            np.where(d["ratio_aktual"] >= d["std_num"] + 0.30, "Di Atas Std", "Sesuai Std"),
-        ),
-    )
+        for r in gdf.itertuples(index=False):
+            cum_km += float(r.km_day or 0.0)
+            cum_days += 1
+
+            if float(r.liter_aktual or 0.0) > 0:
+                cycle_km = cum_km
+                lit = float(r.liter_aktual)
+                ratio_val = round(cycle_km / lit, 2) if lit > 0 else np.nan
+
+                struk = float(r.bbm_struk or 0.0)
+                harga_eff = float(r.harga_act) if (pd.notna(r.harga_act) and r.harga_act > 0) else (struk / lit if struk > 0 and lit > 0 else 0.0)
+
+                valid_std = pd.notna(std_val) and std_val > 0 and cycle_km > 0
+                liter_target = (cycle_km / std_val) if valid_std else np.nan
+                selisih_liter = (lit - liter_target) if valid_std else np.nan
+                selisih_rp_net = (selisih_liter * harga_eff) if (valid_std and harga_eff > 0) else 0.0
+                kerugian_boros = selisih_rp_net if selisih_rp_net > 0 else 0.0
+
+                if not valid_std:
+                    status = "Data KM Tidak Valid"
+                else:
+                    v_r = round(ratio_val, 2)
+                    s_r = round(float(std_val), 2)
+                    if abs(v_r - s_r) <= 0.01:
+                        status = "Sesuai Std"
+                    elif v_r < s_r:
+                        status = "Boros (< Std)"
+                    else:
+                        status = "Di Atas Std"
+
+                rows_out.append({
+                    "group_key": gkey,
+                    "NIK_Driver": r.NIK_Driver,
+                    "Nama": r.Nama,
+                    "Nopol": r.Nopol,
+                    "Area": r.Area,
+                    "Sub Area": getattr(r, "_6", "") if hasattr(r, "_6") else "",
+                    "Id_Store": r.Id_Store,
+                    "tgl_str": r.tgl_str,
+                    "tgl_efektif": pd.to_datetime(r.tgl_str, errors="coerce"),
+                    "odo_awal": r.odo_awal,
+                    "odo_akhir": r.odo_akhir,
+                    "km_day": float(r.km_day or 0.0),
+                    "delta_km": cycle_km,
+                    "liter_aktual": lit,
+                    "bbm_struk": struk,
+                    "harga_efektif": harga_eff,
+                    "std_num": std_val,
+                    "ratio_aktual": ratio_val,
+                    "liter_target": liter_target,
+                    "selisih_liter": selisih_liter,
+                    "selisih_rp_net": selisih_rp_net,
+                    "kerugian_boros": kerugian_boros,
+                    "status_ratio": status,
+                    "is_awal": False,
+                    "carry_days": cum_days,
+                    "Tipe_Hitung": f"FILL-TO-FILL ({cum_days} hari)" if cum_days > 1 else "FILL-TO-FILL (Harian)",
+                })
+                # Reset akumulasi KM setelah pengisian BBM selesai dihitung
+                cum_km = 0.0
+                cum_days = 0
+
+    d = pd.DataFrame(rows_out)
+    if not d.empty:
+        # Perbaiki kolom Sub Area agar akurat (ambil langsung dari dict, hindari positional namedtuple)
+        sub_lookup = dict(zip(zip(daily["group_key"], daily["tgl_str"]), daily["Sub Area"]))
+        d["Sub Area"] = [sub_lookup.get((gk, ts), "") for gk, ts in zip(d["group_key"], d["tgl_str"])]
+    else:
+        d = pd.DataFrame(columns=[
+            "group_key", "NIK_Driver", "Nama", "Nopol", "Area", "Sub Area", "Id_Store",
+            "tgl_str", "tgl_efektif", "odo_awal", "odo_akhir", "km_day", "delta_km",
+            "liter_aktual", "bbm_struk", "harga_efektif", "std_num", "ratio_aktual",
+            "liter_target", "selisih_liter", "selisih_rp_net", "kerugian_boros",
+            "status_ratio", "is_awal", "carry_days", "Tipe_Hitung",
+        ])
 
     return d, km_store_df
-
 
 def build_matrix_html(df_valid: pd.DataFrame) -> str:
     if df_valid.empty:
@@ -524,19 +611,19 @@ def build_matrix_html(df_valid: pd.DataFrame) -> str:
         df_valid.groupby(["Nama", "Nopol", "tgl_str"], as_index=False)
         .agg(km=("delta_km", "sum"), lit=("liter_aktual", "sum"))
     )
-    daily["ratio_w"] = np.where(daily["lit"] > 0, daily["km"] / daily["lit"], np.nan)
+    daily["ratio_w"] = np.where(daily["lit"] > 0, (daily["km"] / daily["lit"]).round(2), np.nan)
 
-    # Weighted avg per (Nama, Nopol)
+    # Weighted avg per (Nama, Nopol) murni dari siklus Fill-to-Fill (sama persis ControlRatio.gs)
     unit_avg = (
         df_valid.groupby(["Nama", "Nopol"], as_index=False)
         .agg(
-            std_num=("std_num", "median"),
+            std_num=("std_num", "first"),
             km=("delta_km", "sum"),
             lit=("liter_aktual", "sum"),
             kerugian=("kerugian_boros", "sum"),
         )
     )
-    unit_avg["avg_ratio"] = np.where(unit_avg["lit"] > 0, unit_avg["km"] / unit_avg["lit"], np.nan)
+    unit_avg["avg_ratio"] = np.where(unit_avg["lit"] > 0, (unit_avg["km"] / unit_avg["lit"]).round(2), np.nan)
     unit_avg = unit_avg.sort_values(["kerugian", "avg_ratio"], ascending=[False, True]).reset_index(drop=True)
 
     tgl_cols = sorted(daily["tgl_str"].dropna().unique().tolist())
@@ -595,17 +682,13 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Sumber Nominal**")
-    st.caption("Perhitungan rasio & kerugian **hanya** menggunakan baris dengan `BBM_Struk > 0`.")
+    st.caption("Rumus rasio disamakan dengan **Control Ratio BBM** (Fill-to-Fill akumulatif `Total_KM_Bmover` per `NIK_Driver + Nopol` per tanggal, termasuk carry-over dari hari tanpa isi BBM).")
 
     exclude_tgl_15 = st.checkbox(
         "Kecualikan tgl 15 (2026-12-15) untuk KM Store vs Aktual",
         value=True,
     )
-    hanya_interval = st.checkbox(
-        "Sembunyikan baris AWAL di matriks & grafik",
-        value=False,
-        help="Centang jika ingin melihat murni interval dari Odometer Akhir pengisian sebelumnya.",
-    )
+    hanya_interval = False
 
 # ==========================================
 # LOAD DATA
@@ -671,13 +754,13 @@ st.markdown(
             <div class="app-icon">⛽</div>
             <div>
                 <p class="app-title">Control Ratio BBM</p>
-                <p class="app-sub">Analisa interval odometer, rasio tertimbang, dan kerugian berbasis nominal BBM Struk</p>
+                <p class="app-sub">Fill-to-Fill akumulatif Total_KM_Bmover (sinkron Control Ratio BBM) &amp; analisa kerugian berbasis BBM Struk</p>
             </div>
         </div>
         <div class="legend-group">
             <span class="badge badge-boros"><span class="badge-dot"></span>Lebih Boros (&lt; Std)</span>
             <span class="badge badge-sesuai"><span class="badge-dot"></span>Sesuai Std</span>
-            <span class="badge badge-atas"><span class="badge-dot"></span>Di Atas Std (+0,30)</span>
+            <span class="badge badge-atas"><span class="badge-dot"></span>Di Atas Std (&gt; Std)</span>
         </div>
     </div>
     """,
@@ -961,8 +1044,9 @@ with tab_detail:
             st.markdown(f"<div class='rec-box warn'><b>Prioritas Audit Unit:</b> Fokus cek foto odometer, struk, dan kondisi rute pada unit {daftar}.</div>", unsafe_allow_html=True)
 
         awal_count = int(valid_f["is_awal"].sum())
-        if awal_count > 0:
-            st.markdown(f"<div class='rec-box'><b>Validasi Baris AWAL ({awal_count} transaksi):</b> Baris pertama tiap unit dihitung dari selisih Odometer Awal/Akhir (fallback Total_KM_Bmover). Centang opsi <i>Sembunyikan baris AWAL</i> di sidebar untuk melihat rasio murni antar-pengisian.</div>", unsafe_allow_html=True)
+        carry_count = int((valid_f["carry_days"] > 1).sum()) if "carry_days" in valid_f.columns else 0
+        if carry_count > 0:
+            st.markdown(f"<div class='rec-box'><b>Carry-Over Fill-to-Fill ({carry_count} siklus):</b> Terdapat siklus pengisian BBM yang mengakumulasi KM dari hari sebelumnya tanpa pengisian solar, persis seperti perhitungan <i>Control Ratio BBM</i>.</div>", unsafe_allow_html=True)
 
         if not km_f.empty:
             df_km_rec = km_f.copy()
@@ -979,7 +1063,7 @@ with tab_detail:
                     st.markdown("<div class='rec-box good'><b>KM Store Terkendali:</b> Tidak ada selisih KM Aktual &minus; KM Store di atas 50 km pada periode ini.</div>", unsafe_allow_html=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
-    st.markdown("<div class='card'><p class='card-title'>Riwayat Transaksi Detail (BBM Struk &gt; 0)</p>", unsafe_allow_html=True)
+    st.markdown("<div class='card'><p class='card-title'>Riwayat Siklus Fill-to-Fill Detail</p>", unsafe_allow_html=True)
     status_opts = ["Semua Status", "Boros (< Std)", "Sesuai Std", "Di Atas Std"]
     sel_status = st.selectbox("Filter Status Ratio", status_opts)
     det = valid_f.copy()
