@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Ratio BBM &amp; Analisa Biaya — PT Setra Praba Perkasa</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --boros-bg: #fef08a;
+      --boros-tx: #713f12;
+      --sesuai-bg: #bbf7d0;
+      --sesuai-tx: #14532d;
+      --atas-bg: #bae6fd;
+      --atas-tx: #0c4a6e;
+      --danger: #dc2626;
+      --amber: #d97706;
+      --green: #16a34a;
+      --sidebar-w: 250px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 14px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 800; color: var(--primary); margin: 0; }
+    .brand-sub { font-size: 11px; color: var(--muted); margin: 1px 0 0; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      text-transform: uppercase;
+      padding: 0 8px 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      color: #334155;
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.14s ease;
+    }
+    .nav-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+    .nav-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .sidebar-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .sidebar-section details summary {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      padding: 4px 2px;
+      list-style: none;
+    }
+    .sidebar-section details summary::before { content: "▸ "; color: var(--primary); }
+    .sidebar-section details[open] summary::before { content: "▾ "; }
+    .side-field { margin-top: 8px; }
+    .side-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .side-field input[type="text"],
+    .side-field input[type="number"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11.5px;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .side-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #334155;
+      cursor: pointer;
+    }
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      font-size: 10.5px;
+      color: #64748b;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    /* MAIN */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 14px 18px 28px;
+    }
+
+    /* HEADER */
+    .cr-header {
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .cr-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+    }
+    .cr-title span { font-size: 12.5px; font-weight: 500; color: #64748b; }
+    .legend-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .leg {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .leg-boros  { background: var(--boros-bg);  color: var(--boros-tx);  border: 1px solid #facc15; }
+    .leg-sesuai { background: var(--sesuai-bg); color: var(--sesuai-tx); border: 1px solid #4ade80; }
+    .leg-atas   { background: var(--atas-bg);   color: var(--atas-tx);   border: 1px solid #38bdf8; }
+
+    /* FILTER BAR */
+    .filter-bar {
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .f-group { display: flex; flex-direction: column; gap: 3px; }
+    .f-group label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .f-group select,
+    .f-group input {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      min-width: 145px;
+    }
+    .f-group.search input { min-width: 195px; }
+    .btn-row { display: flex; gap: 6px; align-items: center; }
+    .btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #ffffff; color: #334155; border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-export { background: #ea580c; color: #ffffff; }
+    .btn-export:hover { background: #c2410c; }
+    .btn-sm { height: 30px; padding: 0 11px; font-size: 11.5px; }
+
+    /* KPI ROW */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-top: 3px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.red   { border-top-color: var(--danger); }
+    .kpi-card.green { border-top-color: var(--green); }
+    .kpi-card.slate { border-top-color: #475569; }
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      margin-bottom: 3px;
+    }
+    .kpi-val.blue  { color: var(--primary); }
+    .kpi-val.amber { color: #b45309; }
+    .kpi-val.red   { color: #b91c1c; }
+    .kpi-val.green { color: #15803d; }
+    .kpi-sub { font-size: 11px; color: #64748b; }
+
+    /* SECTION BOX */
+    .sec-box {
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sec-title { font-size: 14px; font-weight: 800; color: var(--text); margin: 0; }
+    .sec-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+
+    /* CALLOUT */
+    .note-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 9px 13px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+    }
+    .note-box.warn   { background: #fffbeb; border-color: #fcd34d; border-left-color: var(--amber); color: #78350f; }
+    .note-box.danger { background: #fef2f2; border-color: #fca5a5; border-left-color: var(--danger); color: #7f1d1d; }
+    .note-box.good   { background: #f0fdf4; border-color: #86efac; border-left-color: var(--green); color: #14532d; }
+
+    /* CHARTS GRID */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .chart-card {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .chart-title { font-size: 13px; font-weight: 700; color: var(--text); margin: 0 0 8px; }
+    .chart-wrap { position: relative; width: 100%; height: 310px; }
+
+    /* MATRIX TABLE */
+    .tbl-wrap {
+      width: 100%;
+      overflow: auto;
+      max-height: 580px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+    table.cr-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      background: #ffffff;
+      color: var(--text);
+    }
+    table.cr-table th {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+      padding: 8px 9px;
+      text-align: center;
+      border-bottom: 2px solid var(--border);
+      border-right: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    table.cr-table th.left, table.cr-table td.left { text-align: left; }
+    table.cr-table th.num,  table.cr-table td.num  { text-align: right; }
+    table.cr-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border-soft);
+      border-right: 1px solid var(--border-soft);
+      text-align: center;
+    }
+    table.cr-table tr:nth-child(even) td { background: #f8fafc; }
+    table.cr-table tr:hover td { background: #eff6ff; }
+
+    /* Sticky cols for Matrix */
+    table.matrix th.c-drv { left: 0; z-index: 4; min-width: 175px; background: #e2e8f0; text-align: left; }
+    table.matrix th.c-nop { left: 175px; z-index: 4; min-width: 110px; background: #e2e8f0; text-align: left; }
+    table.matrix th.c-std { left: 285px; z-index: 4; min-width: 72px; background: #e2e8f0; }
+    table.matrix th.c-avg { left: 357px; z-index: 4; min-width: 82px; background: #dbeafe; color: var(--primary); border-right: 2px solid #94a3b8; }
+    table.matrix td.c-drv { position: sticky; left: 0; z-index: 1; background: #ffffff; text-align: left; font-weight: 700; }
+    table.matrix td.c-nop { position: sticky; left: 175px; z-index: 1; background: #ffffff; text-align: left; color: #334155; }
+    table.matrix td.c-std { position: sticky; left: 285px; z-index: 1; background: #f8fafc; font-weight: 600; }
+    table.matrix td.c-avg { position: sticky; left: 357px; z-index: 1; font-weight: 800; border-right: 2px solid #94a3b8; }
+
+    td.cell-boros  { background: var(--boros-bg) !important;  color: var(--boros-tx) !important;  font-weight: 700; }
+    td.cell-sesuai { background: var(--sesuai-bg) !important; color: var(--sesuai-tx) !important; font-weight: 700; }
+    td.cell-atas   { background: var(--atas-bg) !important;   color: var(--atas-tx) !important;   font-weight: 700; }
+    td.cell-empty  { color: #94a3b8; }
+
+    .r-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .r-tinggi { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .r-sedang { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .r-rendah { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+    .status-bar {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 4px 2px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .loading-box {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1180px) {
+      .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; min-width: 0; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+      .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR NAVIGASI -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">⛽</div>
+        <div>
+          <p class="brand-title">Control Ratio BBM</p>
+          <p class="brand-sub">Analisa Biaya &amp; Audit</p>
+        </div>
+      </div>
+
+      <div class="nav-label">Menu Analisa</div>
+      <button class="nav-btn active" data-tab="matrix">📊 Matriks Ratio Harian</button>
+      <button class="nav-btn" data-tab="unit">🚛 Ringkasan Unit &amp; Biaya</button>
+      <button class="nav-btn" data-tab="store">🏪 Ketidaksesuaian KM Store</button>
+      <button class="nav-btn" data-tab="gap">📏 Gap Akumulasi Pengisian</button>
+      <button class="nav-btn" data-tab="audit">🚨 Indikasi Fraud &amp; Audit</button>
+
+      <div class="sidebar-section">
+        <details>
+          <summary>Pengaturan Data</summary>
+          <div class="side-field">
+            <label for="csvUrlInput">URL Publish CSV</label>
+            <input type="text" id="csvUrlInput" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vQW8Z2Lla6blwdCP_hFUxkDWMV7a4F9yOcynjzkDfnQr4RMxbgrM4lImfjsEe19zjrtKoSqHlCPxEla/pub?gid=0&single=true&output=csv" />
+          </div>
+          <label class="side-check">
+            <input type="checkbox" id="chkExcl15" checked />
+            <span>Kecualikan 15 Des 2026 di analisa KM Store</span>
+          </label>
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" style="width:100%;" id="btnReloadCsv">↻ Muat Ulang CSV</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="sidebar-section">
+        <details>
+          <summary>Ambang Deteksi Anomali</summary>
+          <div class="side-field">
+            <label for="thrGapPct">Gap KM Actual &gt; Store (%)</label>
+            <input type="number" id="thrGapPct" value="15" min="5" max="100" step="5" />
+          </div>
+          <div class="side-field">
+            <label for="thrGapKm">Gap KM Actual &gt; Store (KM)</label>
+            <input type="number" id="thrGapKm" value="30" min="5" max="200" step="5" />
+          </div>
+          <div class="side-field">
+            <label for="thrPricePct">Harga/L di atas Median (%)</label>
+            <input type="number" id="thrPricePct" value="10" min="1" max="50" step="1" />
+          </div>
+        </details>
+      </div>
+
+      <div class="sidebar-foot">
+        Read-only CSV &bull; Sinkron rumus <b>ControlRatio.gs</b> (Fill-to-Fill akumulatif).
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="main">
+      <div class="cr-header">
+        <p class="cr-title">⛽ Control Ratio BBM <span>— Per Driver, Unit &amp; Analisa Biaya</span></p>
+        <div class="legend-row">
+          <span class="leg leg-boros">■ Lebih Boros (&lt; Std)</span>
+          <span class="leg leg-sesuai">■ Sesuai Standard (±0,01)</span>
+          <span class="leg leg-atas">■ Di Atas Standard (&gt; Std)</span>
+        </div>
+      </div>
+
+      <!-- FILTER HORIZONTAL DI ATAS -->
+      <div class="filter-bar">
+        <div class="f-group">
+          <label for="fArea">Area</label>
+          <select id="fArea"><option value="">Semua Area</option></select>
+        </div>
+        <div class="f-group">
+          <label for="fSub">Sub Area</label>
+          <select id="fSub"><option value="">Semua Sub Area</option></select>
+        </div>
+        <div class="f-group">
+          <label for="fStart">Tgl Mulai</label>
+          <input type="date" id="fStart" />
+        </div>
+        <div class="f-group">
+          <label for="fEnd">Tgl Akhir</label>
+          <input type="date" id="fEnd" />
+        </div>
+        <div class="f-group search">
+          <label for="fSearch">Cari Driver / Nopol</label>
+          <input type="text" id="fSearch" placeholder="Ketik Nama / Nopol..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnApply">Tampilkan</button>
+          <button class="btn btn-outline" id="btnReset">Reset</button>
+          <button class="btn btn-outline" id="btnRefresh">↻ Refresh</button>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="statusText">Memuat data CSV dari Google Sheets...</span>
+        <span id="lastUpdateText"></span>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-row" id="kpiRow">
+        <div class="kpi-card">
+          <div class="kpi-label">Total BBM Struk</div>
+          <div class="kpi-val blue" id="kStruk">Rp 0</div>
+          <div class="kpi-sub" id="kStrukSub">-</div>
+        </div>
+        <div class="kpi-card slate">
+          <div class="kpi-label">Weighted Ratio Aktual</div>
+          <div class="kpi-val" id="kRatio">-</div>
+          <div class="kpi-sub" id="kRatioSub">-</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Kerugian (Siklus Boros)</div>
+          <div class="kpi-val amber" id="kLoss">Rp 0</div>
+          <div class="kpi-sub" id="kLossSub">-</div>
+        </div>
+        <div class="kpi-card green" id="kNetCard">
+          <div class="kpi-label" id="kNetLabel">Hemat Bersih vs Standar</div>
+          <div class="kpi-val green" id="kNet">Rp 0</div>
+          <div class="kpi-sub" id="kNetSub">-</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Dampak Gap KM &amp; Risiko</div>
+          <div class="kpi-val red" id="kGap">Rp 0</div>
+          <div class="kpi-sub" id="kGapSub">-</div>
+        </div>
+      </div>
+
+      <div id="loadingBox" class="loading-box">⏳ Mengambil data terbaru dari Google Sheets...</div>
+      <div id="contentArea" class="hidden"></div>
+    </main>
+  </div>
+
+<script>
+  const state = {
+    activeTab: 'matrix',
+    rawRows: [],
+    cycles: [],
+    kmRows: [],
+    filteredCycles: [],
+    filteredKm: [],
+    auditCycles: [],
+    auditUnits: [],
+    medHarga: 0,
+    charts: {}
+  };
+
+  // ==========================================
+  // PARSER & FORMATTER (INDONESIA)
+  // ==========================================
+  function parseIdNum(v) {
+    if (v === null || v === undefined) return NaN;
+    let s = String(v).trim();
+    if (!s || ['nan','none','-','null'].includes(s.toLowerCase())) return NaN;
+    let neg = false;
+    if (s.startsWith('(') && s.endsWith(')')) { neg = true; s = s.slice(1, -1); }
+    s = s.replace(/^1\s*:\s*/i, '').replace(/Rp/gi, '').replace(/\s+/g, '');
+    if (s.includes(',') && s.includes('.')) {
+      if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    } else if (s.includes(',')) {
+      s = s.replace(',', '.');
+    } else if (s.includes('.')) {
+      const parts = s.split('.');
+      if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && /^\d+$/.test(parts[0]))) {
+        s = s.replace(/\./g, '');
+      }
+    }
+    const n = parseFloat(s);
+    if (isNaN(n)) return NaN;
+    return neg ? -n : n;
+  }
+
+  function parseDateYMD(v) {
+    if (!v) return '';
+    const s = String(v).trim();
+    if (!s) return '';
+    const part = s.split(/[T\s]+/)[0];
+    let m = part.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    m = part.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+    if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) {
+      const y = dt.getFullYear();
+      const mo = String(dt.getMonth()+1).padStart(2,'0');
+      const d = String(dt.getDate()).padStart(2,'0');
+      return `${y}-${mo}-${d}`;
+    }
+    return '';
+  }
+
+  function fmtRp(v) {
+    if (!isFinite(v)) return 'Rp 0';
+    const sign = v < 0 ? '-' : '';
+    return sign + 'Rp ' + Math.round(Math.abs(v)).toLocaleString('id-ID');
+  }
+  function fmtNum(v, dec=0) {
+    if (!isFinite(v)) return '-';
+    return Number(v).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  function fmtRatio(v) {
+    if (!isFinite(v) || v <= 0) return '-';
+    return '1:' + Number(v).toFixed(2).replace('.', ',');
+  }
+  function fmtPct(v) {
+    if (!isFinite(v)) return '-';
+    return Number(v).toFixed(1).replace('.', ',') + '%';
+  }
+  function fmtShortDate(ymd) {
+    const bln = ['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGU','SEP','OKT','NOV','DES'];
+    const p = String(ymd || '').split('-');
+    if (p.length !== 3) return ymd;
+    return parseInt(p[2],10) + ' ' + (bln[parseInt(p[1],10)-1] || p[1]);
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function median(arr) {
+    const a = arr.filter(x => isFinite(x)).sort((x,y) => x-y);
+    if (!a.length) return NaN;
+    const mid = Math.floor(a.length/2);
+    return a.length % 2 ? a[mid] : (a[mid-1] + a[mid]) / 2;
+  }
+  function ratioClass(val, std) {
+    if (!isFinite(val) || !isFinite(std) || val <= 0 || std <= 0) return 'cell-empty';
+    const vR = Math.round(val * 100) / 100;
+    const sR = Math.round(std * 100) / 100;
+    if (Math.abs(vR - sR) <= 0.01) return 'cell-sesuai';
+    return vR < sR ? 'cell-boros' : 'cell-atas';
+  }
+
+  function destroyCharts() {
+    Object.values(state.charts).forEach(c => { try { c.destroy(); } catch(e){} });
+    state.charts = {};
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const csvCell = v => {
+      const s = String(v ?? '');
+      return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    };
+    const lines = [headers.map(csvCell).join(',')];
+    rows.forEach(r => lines.push(r.map(csvCell).join(',')));
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ==========================================
+  // DATA PROCESSING (IDENTIK ControlRatio.gs)
+  // ==========================================
+  function processRaw(rawRows) {
+    const kmRows = [];
+    const groupMap = {};
+
+    rawRows.forEach(raw => {
+      const obj = {};
+      Object.keys(raw).forEach(k => obj[String(k).trim()] = raw[k]);
+
+      const nik = String(obj.NIK_Driver || '').trim();
+      const nama = String(obj.Nama || '').trim().toUpperCase();
+      const nopol = String(obj.Nopol || '').trim().toUpperCase();
+      const area = String(obj.Area || '').trim();
+      const subArea = String(obj['Sub Area'] || obj.Sub_Area || '').trim();
+      const idStore = String(obj.Id_Store || '').trim().toUpperCase();
+      const ymd = parseDateYMD(obj.Tgl_Pengajuan || obj.Tgl_Order || obj.Tgl_Closing_Trip || obj.Tgl_Closing);
+      if (!ymd || !nopol) return;
+
+      const odoAwal = parseIdNum(obj.Odometer_Awal);
+      const odoAkhir = parseIdNum(obj.Odometer_Akhir);
+      const kmBmover = parseIdNum(obj.Total_KM_Bmover);
+      const kmStore = parseIdNum(obj.KM_Store);
+      const liter = parseIdNum(obj.Liter_Actual);
+      const stdVal = parseIdNum(obj.std_ratio);
+      const bbmStruk = parseIdNum(obj.BBM_Struk);
+      const hargaAct = parseIdNum(obj.Harga_BBM_Actual);
+
+      const kmOk = isFinite(kmBmover) ? kmBmover : 0;
+      const storeOk = isFinite(kmStore) ? kmStore : 0;
+      const litOk = isFinite(liter) ? liter : 0;
+      const strukOk = isFinite(bbmStruk) ? bbmStruk : 0;
+      let hargaEff = (isFinite(hargaAct) && hargaAct > 0) ? hargaAct : (litOk > 0 && strukOk > 0 ? strukOk / litOk : 0);
+
+      const deltaOdo = (isFinite(odoAwal) && isFinite(odoAkhir) && odoAkhir > odoAwal) ? (odoAkhir - odoAwal) : NaN;
+      const kmActEfektif = kmOk > 0 ? kmOk : deltaOdo;
+
+      kmRows.push({
+        ymd, nik, nama, nopol, area, subArea, idStore,
+        kmStore: storeOk,
+        kmActual: isFinite(kmActEfektif) ? kmActEfektif : 0,
+        stdVal: (isFinite(stdVal) && stdVal > 0) ? stdVal : NaN,
+        hargaEff
+      });
+
+      const key = `${nik}||${nopol}`;
+      if (!groupMap[key]) {
+        groupMap[key] = {
+          key, nik, nama, nopol, area, subArea,
+          std: (isFinite(stdVal) && stdVal > 0) ? stdVal : NaN,
+          daily: {}
+        };
+      } else if (!isFinite(groupMap[key].std) && isFinite(stdVal) && stdVal > 0) {
+        groupMap[key].std = stdVal;
+      }
+
+      const dMap = groupMap[key].daily;
+      if (!dMap[ymd]) {
+        dMap[ymd] = {
+          ymd, area, subArea, km: 0, kmStore: 0, liter: 0, struk: 0,
+          hargaList: [], stores: new Set(), count: 0
+        };
+      }
+      dMap[ymd].km += kmOk;
+      dMap[ymd].kmStore += storeOk;
+      dMap[ymd].liter += litOk;
+      dMap[ymd].struk += strukOk;
+      if (hargaEff > 0) dMap[ymd].hargaList.push(hargaEff);
+      if (idStore) dMap[ymd].stores.add(idStore);
+      dMap[ymd].count += 1;
+    });
+
+    // Akumulasi Fill-to-Fill kronologis
+    const cycles = [];
+    Object.values(groupMap).forEach(g => {
+      const dates = Object.keys(g.daily).sort();
+      let cumKm = 0, cumStore = 0, cumDays = 0, cumTrips = 0;
+      let cumStores = [];
+
+      dates.forEach(d => {
+        const e = g.daily[d];
+        cumKm += e.km;
+        cumStore += e.kmStore;
+        cumDays += 1;
+        cumTrips += e.count;
+        e.stores.forEach(st => { if (!cumStores.includes(st)) cumStores.push(st); });
+
+        if (e.liter > 0) {
+          const cycleKm = cumKm;
+          const cycleStore = cumStore;
+          const ratioAct = Number((cycleKm / e.liter).toFixed(2));
+          const ratioStore = cycleStore > 0 ? Number((cycleStore / e.liter).toFixed(2)) : NaN;
+          const medHrg = e.hargaList.length ? median(e.hargaList) : (e.struk > 0 ? e.struk / e.liter : 0);
+          const validStd = isFinite(g.std) && g.std > 0 && cycleKm > 0;
+          const literTarget = validStd ? cycleKm / g.std : NaN;
+          const selisihLiter = validStd ? (e.liter - literTarget) : NaN;
+          const selisihRpNet = (validStd && medHrg > 0) ? selisihLiter * medHrg : 0;
+          const kerugianBoros = selisihRpNet > 0 ? selisihRpNet : 0;
+
+          const hasStore = cycleStore > 0;
+          const gapKm = hasStore ? (cycleKm - cycleStore) : NaN;
+          const gapPct = hasStore ? (gapKm / cycleStore) * 100 : NaN;
+          const biayaGap = (hasStore && validStd && medHrg > 0) ? (gapKm / g.std) * medHrg : 0;
+
+          let status = 'Data KM Tidak Valid';
+          if (validStd) {
+            if (Math.abs(ratioAct - Number(g.std.toFixed(2))) <= 0.01) status = 'Sesuai Std';
+            else if (ratioAct < Number(g.std.toFixed(2))) status = 'Boros (< Std)';
+            else status = 'Di Atas Std';
+          }
+
+          if (cycleKm > 0) {
+            cycles.push({
+              key: g.key, nik: g.nik, nama: g.nama, nopol: g.nopol,
+              area: e.area || g.area, subArea: e.subArea || g.subArea,
+              ymd: d, stores: cumStores.join(', '),
+              kmActual: cycleKm, kmStore: cycleStore,
+              gapKm, gapPct, biayaGap,
+              liter: e.liter, struk: e.struk, hargaEff: medHrg,
+              std: g.std, ratioAct, ratioStore,
+              literTarget, selisihLiter, selisihRpNet, kerugianBoros,
+              status, carryDays: cumDays, trips: cumTrips
+            });
+          }
+
+          cumKm = 0; cumStore = 0; cumDays = 0; cumTrips = 0; cumStores = [];
+        }
+      });
+    });
+
+    state.cycles = cycles;
+    state.kmRows = kmRows;
+  }
+
+  function populateFilterDropdowns() {
+    const areas = [...new Set(state.cycles.map(r => r.area).filter(Boolean))].sort();
+    const fArea = document.getElementById('fArea');
+    const prevA = fArea.value;
+    fArea.innerHTML = '<option value="">Semua Area</option>' + areas.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    if (areas.includes(prevA)) fArea.value = prevA;
+
+    updateSubAreaDropdown();
+
+    const dates = state.cycles.map(r => r.ymd).filter(Boolean).sort();
+    if (dates.length) {
+      if (!document.getElementById('fStart').value) document.getElementById('fStart').value = dates[0];
+      if (!document.getElementById('fEnd').value) document.getElementById('fEnd').value = dates[dates.length - 1];
+    }
+  }
+
+  function updateSubAreaDropdown() {
+    const selArea = document.getElementById('fArea').value;
+    const pool = selArea ? state.cycles.filter(r => r.area === selArea) : state.cycles;
+    const subs = [...new Set(pool.map(r => r.subArea).filter(Boolean))].sort();
+    const fSub = document.getElementById('fSub');
+    const prevS = fSub.value;
+    fSub.innerHTML = '<option value="">Semua Sub Area</option>' + subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (subs.includes(prevS)) fSub.value = prevS;
+  }
+
+  function applyFilters() {
+    const area = document.getElementById('fArea').value;
+    const sub = document.getElementById('fSub').value;
+    const dStart = document.getElementById('fStart').value;
+    const dEnd = document.getElementById('fEnd').value;
+    const q = document.getElementById('fSearch').value.trim().toUpperCase();
+
+    const match = r => {
+      if (area && r.area !== area) return false;
+      if (sub && r.subArea !== sub) return false;
+      if (dStart && r.ymd < dStart) return false;
+      if (dEnd && r.ymd > dEnd) return false;
+      if (q && !(r.nama.includes(q) || r.nopol.includes(q) || r.nik.toUpperCase().includes(q))) return false;
+      return true;
+    };
+
+    state.filteredCycles = state.cycles.filter(match);
+    state.filteredKm = state.kmRows.filter(match);
+    computeAudit();
+    updateKPIs();
+    renderActiveTab();
+  }
+
+  function computeAudit() {
+    const gapPctThr = parseFloat(document.getElementById('thrGapPct').value) || 15;
+    const gapKmThr = parseFloat(document.getElementById('thrGapKm').value) || 30;
+    const priceThr = parseFloat(document.getElementById('thrPricePct').value) || 10;
+
+    const medHarga = median(state.filteredCycles.map(r => r.hargaEff).filter(x => x > 0));
+    state.medHarga = medHarga;
+
+    const auditCycles = state.filteredCycles.map(r => {
+      const fBoros = r.status === 'Boros (< Std)';
+      const fGap = isFinite(r.gapKm) && (r.gapKm >= gapKmThr || r.gapPct >= gapPctThr);
+      const fGapNeg = isFinite(r.gapKm) && r.gapKm <= -gapKmThr;
+      const fHarga = isFinite(medHarga) && r.hargaEff > medHarga * (1 + priceThr / 100);
+      const fEkstrem = isFinite(r.std) && r.std > 0 && (r.ratioAct < r.std * 0.65 || r.ratioAct > r.std * 1.45);
+      const tags = [];
+      if (fBoros) tags.push(`Boros (${fmtRatio(r.ratioAct)} vs ${fmtRatio(r.std)})`);
+      if (fGap) tags.push(`KM Actual > Store (+${fmtNum(r.gapKm)} km / +${fmtNum(r.gapPct,0)}%)`);
+      if (fGapNeg) tags.push(`KM Actual << Store (${fmtNum(r.gapKm)} km)`);
+      if (fHarga) tags.push(`Harga/L tinggi (${fmtRp(r.hargaEff)})`);
+      if (fEkstrem) tags.push(`Ratio ekstrem (${fmtRatio(r.ratioAct)})`);
+      const numFlags = (fBoros?1:0) + (fGap?1:0) + (fHarga?1:0) + (fEkstrem?1:0);
+      return { ...r, fBoros, fGap, fGapNeg, fHarga, fEkstrem, numFlags, alasan: tags.length ? tags.join(' | ') : '-' };
+    });
+
+    const uMap = {};
+    auditCycles.forEach(r => {
+      const uk = `${r.nama}||${r.nopol}||${r.area}`;
+      if (!uMap[uk]) {
+        uMap[uk] = {
+          nama: r.nama, nopol: r.nopol, area: r.area, std: r.std,
+          siklus: 0, kmAct: 0, kmStore: 0, liter: 0, struk: 0,
+          loss: 0, biayaGap: 0, cBoros: 0, cGap: 0, cHarga: 0, cEkstrem: 0
+        };
+      }
+      const u = uMap[uk];
+      u.siklus += 1;
+      u.kmAct += r.kmActual;
+      u.kmStore += r.kmStore;
+      u.liter += r.liter;
+      u.struk += r.struk;
+      u.loss += r.kerugianBoros;
+      if (r.biayaGap > 0) u.biayaGap += r.biayaGap;
+      if (r.fBoros) u.cBoros += 1;
+      if (r.fGap) u.cGap += 1;
+      if (r.fHarga) u.cHarga += 1;
+      if (r.fEkstrem) u.cEkstrem += 1;
+    });
+
+    const units = Object.values(uMap);
+    const maxLoss = Math.max(0, ...units.map(u => u.loss));
+    units.forEach(u => {
+      u.ratio = u.liter > 0 ? Number((u.kmAct / u.liter).toFixed(2)) : NaN;
+      const pctBoros = u.siklus > 0 ? (u.cBoros / u.siklus) * 100 : 0;
+      const pctGap = u.siklus > 0 ? (u.cGap / u.siklus) * 100 : 0;
+      const lossNorm = maxLoss > 0 ? (u.loss / maxLoss) * 100 : 0;
+      const extraPct = Math.min(((u.cHarga + u.cEkstrem) / Math.max(1, u.siklus)) * 100, 100);
+      u.skor = Math.round((0.35 * pctBoros + 0.30 * lossNorm + 0.20 * pctGap + 0.15 * extraPct) * 10) / 10;
+      u.level = u.skor >= 55 ? 'Tinggi' : (u.skor >= 30 ? 'Sedang' : 'Rendah');
+      const notes = [];
+      if (u.loss > 0) notes.push('Cek konsumsi & rute');
+      if (u.cGap > 0) notes.push('Audit selisih KM Actual vs Store');
+      if (u.cHarga > 0) notes.push('Verifikasi struk & jenis BBM');
+      if (u.cEkstrem > 0) notes.push('Cek isi parsial vs full tank');
+      u.saran = notes.length ? notes.join('; ') : 'Normal';
+    });
+    units.sort((a,b) => b.skor - a.skor || b.loss - a.loss);
+
+    state.auditCycles = auditCycles;
+    state.auditUnits = units;
+  }
+
+  function updateKPIs() {
+    const f = state.filteredCycles;
+    const totStruk = f.reduce((a,r) => a + r.struk, 0);
+    const totKm = f.reduce((a,r) => a + r.kmActual, 0);
+    const totLit = f.reduce((a,r) => a + r.liter, 0);
+    const wRatio = totLit > 0 ? totKm / totLit : NaN;
+    const medStd = median(f.map(r => r.std));
+    const totLoss = f.reduce((a,r) => a + r.kerugianBoros, 0);
+    const netRp = f.reduce((a,r) => a + r.selisihRpNet, 0);
+    const nBoros = f.filter(r => r.status === 'Boros (< Std)').length;
+    const pctBoros = f.length ? (nBoros / f.length) * 100 : 0;
+    const gapPosCost = f.filter(r => r.biayaGap > 0).reduce((a,r) => a + r.biayaGap, 0);
+    const gapKmTot = f.filter(r => isFinite(r.gapKm)).reduce((a,r) => a + r.gapKm, 0);
+    const highRisk = state.auditUnits.filter(u => u.level === 'Tinggi').length;
+
+    document.getElementById('kStruk').textContent = fmtRp(totStruk);
+    document.getElementById('kStrukSub').textContent = `${fmtNum(totLit,1)} L • ${f.length} siklus pengisian`;
+    document.getElementById('kRatio').textContent = fmtRatio(wRatio);
+    document.getElementById('kRatioSub').textContent = `Std median ${fmtRatio(medStd)} • ${fmtNum(totKm)} km`;
+    document.getElementById('kLoss').textContent = fmtRp(totLoss);
+    document.getElementById('kLossSub').textContent = `${nBoros}/${f.length} (${fmtPct(pctBoros)}) di bawah std`;
+
+    const isHemat = netRp < 0;
+    document.getElementById('kNetCard').className = 'kpi-card ' + (isHemat ? 'green' : 'red');
+    document.getElementById('kNetLabel').textContent = isHemat ? 'Hemat Bersih vs Standar' : 'Beban Bersih vs Standar';
+    const netEl = document.getElementById('kNet');
+    netEl.className = 'kpi-val ' + (isHemat ? 'green' : 'red');
+    netEl.textContent = fmtRp(Math.abs(netRp));
+    document.getElementById('kNetSub').textContent = `Median harga ${isFinite(state.medHarga) ? fmtRp(state.medHarga) : '-'}/L`;
+
+    document.getElementById('kGap').textContent = fmtRp(gapPosCost);
+    document.getElementById('kGapSub').textContent = `Gap ${gapKmTot >= 0 ? '+' : ''}${fmtNum(gapKmTot)} km • ${highRisk} risiko tinggi`;
+
+    document.getElementById('statusText').textContent = `Menampilkan ${f.length} siklus Fill-to-Fill (${state.filteredKm.length} baris trip)`;
+  }
+
+  // ==========================================
+  // RENDERERS
+  // ==========================================
+  function renderActiveTab() {
+    destroyCharts();
+    const box = document.getElementById('contentArea');
+    if (state.activeTab === 'matrix') renderMatrix(box);
+    else if (state.activeTab === 'unit') renderUnit(box);
+    else if (state.activeTab === 'store') renderStore(box);
+    else if (state.activeTab === 'gap') renderGap(box);
+    else if (state.activeTab === 'audit') renderAudit(box);
+  }
+
+  function renderMatrix(box) {
+    const f = state.filteredCycles;
+    if (!f.length) {
+      box.innerHTML = '<div class="sec-box"><p class="sec-sub">Tidak ada data pada filter yang dipilih.</p></div>';
+      return;
+    }
+    const dates = [...new Set(f.map(r => r.ymd))].sort();
+    const uMap = {};
+    const cellMap = {};
+    f.forEach(r => {
+      const uk = `${r.nama}||${r.nopol}`;
+      if (!uMap[uk]) uMap[uk] = { nama: r.nama, nopol: r.nopol, std: r.std, km: 0, lit: 0, loss: 0 };
+      uMap[uk].km += r.kmActual;
+      uMap[uk].lit += r.liter;
+      uMap[uk].loss += r.kerugianBoros;
+      const ck = `${uk}||${r.ymd}`;
+      if (!cellMap[ck]) cellMap[ck] = { km: 0, lit: 0 };
+      cellMap[ck].km += r.kmActual;
+      cellMap[ck].lit += r.liter;
+    });
+    const units = Object.values(uMap).map(u => ({ ...u, avg: u.lit > 0 ? u.km / u.lit : NaN }));
+    units.sort((a,b) => b.loss - a.loss || (a.avg||99) - (b.avg||99));
+
+    const thead = `<thead><tr>
+      <th class="c-drv">NAMA DRIVER</th><th class="c-nop">NOPOL</th>
+      <th class="c-std">STD RATIO</th><th class="c-avg">AVERAGE RATIO</th>
+      ${dates.map(d => `<th>${esc(fmtShortDate(d))}</th>`).join('')}
+    </tr></thead>`;
+
+    const tbody = `<tbody>${units.map(u => {
+      const avgCls = ratioClass(u.avg, u.std);
+      const cells = dates.map(d => {
+        const c = cellMap[`${u.nama}||${u.nopol}||${d}`];
+        if (!c || c.lit <= 0) return '<td class="cell-empty">–</td>';
+        const val = c.km / c.lit;
+        return `<td class="${ratioClass(val, u.std)}">${fmtRatio(val)}</td>`;
+      }).join('');
+      return `<tr>
+        <td class="c-drv">${esc(u.nama)}</td>
+        <td class="c-nop">${esc(u.nopol)}</td>
+        <td class="c-std">${fmtRatio(u.std)}</td>
+        <td class="c-avg ${avgCls}">${fmtRatio(u.avg)}</td>
+        ${cells}
+      </tr>`;
+    }).join('')}</tbody>`;
+
+    box.innerHTML = `<div class="sec-box">
+      <div class="sec-head">
+        <div>
+          <p class="sec-title">Matriks Ratio Harian (Driver &amp; Unit)</p>
+          <p class="sec-sub">Rumus identik dengan <b>Control Ratio BBM</b>: KM dari hari tanpa isi BBM diakumulasi sampai tanggal pengisian berikutnya.</p>
+        </div>
+        <button class="btn btn-export btn-sm" id="expMatrix">⬇ Download CSV</button>
+      </div>
+      <div class="tbl-wrap"><table class="cr-table matrix">${thead}${tbody}</table></div>
+    </div>`;
+
+    document.getElementById('expMatrix').onclick = () => {
+      const headers = ['DRIVER','NOPOL','STD','AVERAGE', ...dates.map(fmtShortDate)];
+      const rows = units.map(u => [
+        u.nama, u.nopol, fmtRatio(u.std), fmtRatio(u.avg),
+        ...dates.map(d => {
+          const c = cellMap[`${u.nama}||${u.nopol}||${d}`];
+          return (c && c.lit > 0) ? fmtRatio(c.km / c.lit) : '';
+        })
+      ]);
+      downloadCsv('matriks_ratio_bbm.csv', headers, rows);
+    };
+  }
+
+  function renderUnit(box) {
+    const f = state.filteredCycles;
+    if (!f.length) { box.innerHTML = '<div class="sec-box">Tidak ada data valid.</div>'; return; }
+    const uMap = {};
+    f.forEach(r => {
+      const k = `${r.nopol}||${r.nama}||${r.area}`;
+      if (!uMap[k]) uMap[k] = { nopol: r.nopol, nama: r.nama, area: r.area, std: r.std, siklus:0, kmAct:0, kmStore:0, lit:0, struk:0, loss:0, net:0 };
+      const u = uMap[k];
+      u.siklus++; u.kmAct += r.kmActual; u.kmStore += r.kmStore; u.lit += r.liter; u.struk += r.struk; u.loss += r.kerugianBoros; u.net += r.selisihRpNet;
+    });
+    const list = Object.values(uMap).map(u => ({
+      ...u, gap: u.kmAct - u.kmStore, ratio: u.lit > 0 ? u.kmAct / u.lit : NaN
+    })).sort((a,b) => b.loss - a.loss);
+
+    box.innerHTML = `
+      <div class="grid-2">
+        <div class="chart-card"><p class="chart-title">Top 10 Unit Penyumbang Kerugian BBM (Rp)</p><div class="chart-wrap"><canvas id="chLoss"></canvas></div></div>
+        <div class="chart-card"><p class="chart-title">Top 10 Unit Rasio Terendah vs Standar</p><div class="chart-wrap"><canvas id="chLowRatio"></canvas></div></div>
+      </div>
+      <div class="sec-box">
+        <div class="sec-head">
+          <div>
+            <p class="sec-title">Tabel Rekap Biaya &amp; Efisiensi Per Unit</p>
+            <p class="sec-sub">Seluruh kerugian dihitung murni dari siklus Fill-to-Fill di bawah standar.</p>
+          </div>
+          <button class="btn btn-export btn-sm" id="expUnit">⬇ Download CSV</button>
+        </div>
+        <div class="tbl-wrap"><table class="cr-table">
+          <thead><tr>
+            <th class="left">Nopol</th><th class="left">Nama Driver</th><th class="left">Area</th>
+            <th class="num">Siklus</th><th class="num">KM Actual</th><th class="num">KM Store</th>
+            <th class="num">Gap KM</th><th class="num">Liter</th><th>Std</th><th>Avg Ratio</th>
+            <th class="num">BBM Struk</th><th class="num">Kerugian Boros</th><th class="num">Selisih Net</th>
+          </tr></thead>
+          <tbody>${list.map(u => `<tr>
+            <td class="left"><b>${esc(u.nopol)}</b></td>
+            <td class="left">${esc(u.nama)}</td>
+            <td class="left">${esc(u.area)}</td>
+            <td class="num">${u.siklus}</td>
+            <td class="num">${fmtNum(u.kmAct)}</td>
+            <td class="num">${fmtNum(u.kmStore)}</td>
+            <td class="num">${fmtNum(u.gap)}</td>
+            <td class="num">${fmtNum(u.lit,1)}</td>
+            <td>${fmtRatio(u.std)}</td>
+            <td class="${ratioClass(u.ratio, u.std)}">${fmtRatio(u.ratio)}</td>
+            <td class="num">${fmtRp(u.struk)}</td>
+            <td class="num" style="color:#b45309;font-weight:700;">${fmtRp(u.loss)}</td>
+            <td class="num" style="color:${u.net>0?'#b91c1c':'#15803d'};font-weight:700;">${fmtRp(u.net)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+
+    const topLoss = list.filter(u => u.loss > 0).slice(0, 10);
+    state.charts.loss = new Chart(document.getElementById('chLoss'), {
+      type: 'bar',
+      data: {
+        labels: topLoss.map(u => u.nopol),
+        datasets: [{ label: 'Kerugian Boros (Rp)', data: topLoss.map(u => Math.round(u.loss)), backgroundColor: '#d97706', borderRadius: 4 }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { callback: v => 'Rp ' + Number(v).toLocaleString('id-ID') } } }
+      }
+    });
+
+    const lowR = [...list].filter(u => isFinite(u.ratio)).sort((a,b) => a.ratio - b.ratio).slice(0, 10);
+    state.charts.low = new Chart(document.getElementById('chLowRatio'), {
+      type: 'bar',
+      data: {
+        labels: lowR.map(u => u.nopol),
+        datasets: [
+          { label: 'Ratio Aktual', data: lowR.map(u => Number(u.ratio.toFixed(2))), backgroundColor: lowR.map(u => u.ratio < u.std ? '#f59e0b' : '#16a34a'), borderRadius: 4 },
+          { label: 'Std Ratio', data: lowR.map(u => isFinite(u.std) ? u.std : null), backgroundColor: '#1e3a8a', borderRadius: 4 }
+        ]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+    });
+
+    document.getElementById('expUnit').onclick = () => {
+      downloadCsv('rekap_unit_bbm.csv',
+        ['Nopol','Nama','Area','Siklus','KM_Actual','KM_Store','Gap_KM','Liter','Std','Avg_Ratio','BBM_Struk','Kerugian_Boros','Selisih_Net'],
+        list.map(u => [u.nopol,u.nama,u.area,u.siklus,Math.round(u.kmAct),Math.round(u.kmStore),Math.round(u.gap),u.lit.toFixed(2),fmtRatio(u.std),fmtRatio(u.ratio),Math.round(u.struk),Math.round(u.loss),Math.round(u.net)])
+      );
+    };
+  }
+
+  function renderStore(box) {
+    const excl15 = document.getElementById('chkExcl15').checked;
+    const rows = state.filteredKm.filter(r => (!excl15 || r.ymd !== '2026-12-15') && r.idStore && r.kmStore > 0 && r.kmActual > 0);
+    if (!rows.length) {
+      box.innerHTML = '<div class="sec-box">Tidak ada data KM Store vs KM Actual yang valid.</div>';
+      return;
+    }
+
+    const sMap = {};
+    let mBad = 0, mOver = 0, mCost = 0;
+    rows.forEach(r => {
+      const sel = r.kmActual - r.kmStore;
+      const isBad = Math.abs(sel) > 5;
+      const isOver = sel > 5;
+      const isUnder = sel < -5;
+      const stdFb = isFinite(r.stdVal) ? r.stdVal : 7.5;
+      const hrgFb = r.hargaEff > 0 ? r.hargaEff : (state.medHarga > 0 ? state.medHarga : 0);
+      const estBiaya = sel > 0 ? (sel / stdFb) * hrgFb : 0;
+      if (isBad) mBad++;
+      if (isOver) mOver++;
+      mCost += estBiaya;
+
+      if (!sMap[r.idStore]) {
+        sMap[r.idStore] = { store: r.idStore, trip: 0, bad: 0, over: 0, under: 0, storeList: [], actSum: 0, selSum: 0, maxSel: -Infinity, biaya: 0 };
+      }
+      const s = sMap[r.idStore];
+      s.trip++; if (isBad) s.bad++; if (isOver) s.over++; if (isUnder) s.under++;
+      s.storeList.push(r.kmStore); s.actSum += r.kmActual; s.selSum += sel;
+      if (sel > s.maxSel) s.maxSel = sel;
+      s.biaya += estBiaya;
+    });
+    const list = Object.values(sMap).map(s => ({
+      ...s, kmStore: median(s.storeList), avgAct: s.actSum / s.trip, avgSel: s.selSum / s.trip,
+      pctBad: (s.bad / s.trip) * 100, pctOver: (s.over / s.trip) * 100
+    })).sort((a,b) => b.bad - a.bad || b.biaya - a.biaya);
+
+    box.innerHTML = `
+      <div class="note-box warn">
+        <b>Ringkasan Ketidaksesuaian KM Store (${excl15 ? 'tgl 15 Des dikecualikan' : 'semua tanggal'}):</b>
+        Dari <b>${rows.length} trip</b>, ada <b>${mBad} trip (${fmtPct(mBad/rows.length*100)})</b> dengan selisih |KM Actual − KM Store| &gt; 5 km
+        (<b>${mOver} trip</b> melebihi KM Store), estimasi tambahan biaya BBM <b>${fmtRp(mCost)}</b>.
+      </div>
+      <div class="grid-2">
+        <div class="chart-card"><p class="chart-title">Top 12 Frekuensi Ketidaksesuaian per Store</p><div class="chart-wrap"><canvas id="chStFreq"></canvas></div></div>
+        <div class="chart-card"><p class="chart-title">Top 12 Estimasi Biaya Kelebihan KM per Store (Rp)</p><div class="chart-wrap"><canvas id="chStCost"></canvas></div></div>
+      </div>
+      <div class="sec-box">
+        <div class="sec-head">
+          <div><p class="sec-title">Tabel Analisa Ketidaksesuaian KM Store</p></div>
+          <button class="btn btn-export btn-sm" id="expStore">⬇ Download CSV</button>
+        </div>
+        <div class="tbl-wrap"><table class="cr-table">
+          <thead><tr>
+            <th class="left">Id Store</th><th class="num">Trip</th><th class="num">Mismatch</th>
+            <th class="num">&gt; Store</th><th class="num">&lt; Store</th>
+            <th class="num">KM Store</th><th class="num">Rata Actual</th><th class="num">Rata Δ KM</th>
+            <th class="num">Maks Δ KM</th><th class="num">% Mismatch</th><th class="num">% &gt; Store</th><th class="num">Est. Biaya Lebih</th>
+          </tr></thead>
+          <tbody>${list.map(s => `<tr>
+            <td class="left"><b>${esc(s.store)}</b></td>
+            <td class="num">${s.trip}</td><td class="num" style="font-weight:700;color:${s.bad>0?'#b91c1c':'#0f172a'}">${s.bad}</td>
+            <td class="num">${s.over}</td><td class="num">${s.under}</td>
+            <td class="num">${fmtNum(s.kmStore,1)}</td><td class="num">${fmtNum(s.avgAct,1)}</td>
+            <td class="num">${(s.avgSel>=0?'+':'')}${fmtNum(s.avgSel,1)}</td>
+            <td class="num">${(s.maxSel>=0?'+':'')}${fmtNum(s.maxSel,1)}</td>
+            <td class="num">${fmtPct(s.pctBad)}</td><td class="num">${fmtPct(s.pctOver)}</td>
+            <td class="num" style="color:#b45309;font-weight:700;">${fmtRp(s.biaya)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+
+    const tf = list.slice(0, 12);
+    state.charts.stFreq = new Chart(document.getElementById('chStFreq'), {
+      type: 'bar',
+      data: { labels: tf.map(s => s.store), datasets: [{ label: 'Trip Mismatch', data: tf.map(s => s.bad), backgroundColor: '#dc2626', borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+    const tc = [...list].sort((a,b) => b.biaya - a.biaya).slice(0, 12);
+    state.charts.stCost = new Chart(document.getElementById('chStCost'), {
+      type: 'bar',
+      data: { labels: tc.map(s => s.store), datasets: [{ label: 'Est. Biaya (Rp)', data: tc.map(s => Math.round(s.biaya)), backgroundColor: '#d97706', borderRadius: 4 }] },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { callback: v => 'Rp ' + Number(v).toLocaleString('id-ID') } } }
+      }
+    });
+
+    document.getElementById('expStore').onclick = () => {
+      downloadCsv('ketidaksesuaian_km_store.csv',
+        ['Id_Store','Trip','Mismatch','Over_Store','Under_Store','KM_Store','Rata_Actual','Rata_Delta','Maks_Delta','Pct_Mismatch','Pct_Over','Est_Biaya_Lebih'],
+        list.map(s => [s.store,s.trip,s.bad,s.over,s.under,s.kmStore.toFixed(1),s.avgAct.toFixed(1),s.avgSel.toFixed(1),s.maxSel.toFixed(1),s.pctBad.toFixed(1),s.pctOver.toFixed(1),Math.round(s.biaya)])
+      );
+    };
+  }
+
+  function renderGap(box) {
+    const g = state.filteredCycles.filter(r => r.kmStore > 0).sort((a,b) => b.gapKm - a.gapKm);
+    if (!g.length) {
+      box.innerHTML = '<div class="sec-box">Tidak ada siklus pengisian BBM dengan data KM Store.</div>';
+      return;
+    }
+    const totAct = g.reduce((a,r) => a + r.kmActual, 0);
+    const totSt = g.reduce((a,r) => a + r.kmStore, 0);
+    const diff = totAct - totSt;
+    const pct = totSt > 0 ? (diff / totSt) * 100 : 0;
+    const overCnt = g.filter(r => r.gapKm > 0).length;
+    const biayaOver = g.filter(r => r.biayaGap > 0).reduce((a,r) => a + r.biayaGap, 0);
+
+    box.innerHTML = `
+      <div class="note-box">
+        <b>Akumulasi pada ${g.length} Siklus Isi BBM:</b> KM Actual <b>${fmtNum(totAct)} km</b> vs KM Store <b>${fmtNum(totSt)} km</b>
+        &rarr; Gap bersih <b>${diff>=0?'+':''}${fmtNum(diff)} km (${pct>=0?'+':''}${fmtPct(pct)})</b>.
+        <b>${overCnt} pengisian</b> melebihi KM Store (est. dampak biaya <b>${fmtRp(biayaOver)}</b>).
+      </div>
+      <div class="grid-2">
+        <div class="chart-card"><p class="chart-title">Perbandingan KM Store vs KM Actual (Top 10 Gap Terbesar)</p><div class="chart-wrap"><canvas id="chGapCmp"></canvas></div></div>
+        <div class="chart-card"><p class="chart-title">Top 12 Pengisian dengan Gap KM Terbesar</p><div class="chart-wrap"><canvas id="chGapTop"></canvas></div></div>
+      </div>
+      <div class="sec-box">
+        <div class="sec-head">
+          <div><p class="sec-title">Tabel Gap Akumulasi Setiap Pengisian BBM</p></div>
+          <button class="btn btn-export btn-sm" id="expGap">⬇ Download CSV</button>
+        </div>
+        <div class="tbl-wrap"><table class="cr-table">
+          <thead><tr>
+            <th>Tgl Isi</th><th class="left">Nopol</th><th class="left">Nama</th>
+            <th class="num">Hari Akum</th><th class="left">Store Terakumulasi</th>
+            <th class="num">KM Store</th><th class="num">KM Actual</th><th class="num">Gap KM</th><th class="num">Gap %</th>
+            <th class="num">Liter</th><th>Ratio Store</th><th>Ratio Actual</th><th>Std</th>
+            <th class="num">Est. Biaya Gap</th><th class="num">Kerugian Boros</th>
+          </tr></thead>
+          <tbody>${g.map(r => `<tr>
+            <td>${esc(r.ymd)}</td>
+            <td class="left"><b>${esc(r.nopol)}</b></td>
+            <td class="left">${esc(r.nama)}</td>
+            <td class="num">${r.carryDays}</td>
+            <td class="left">${esc(r.stores)}</td>
+            <td class="num">${fmtNum(r.kmStore)}</td>
+            <td class="num">${fmtNum(r.kmActual)}</td>
+            <td class="num" style="font-weight:700;color:${r.gapKm>0?'#b91c1c':'#15803d'}">${r.gapKm>=0?'+':''}${fmtNum(r.gapKm)}</td>
+            <td class="num">${r.gapPct>=0?'+':''}${fmtPct(r.gapPct)}</td>
+            <td class="num">${fmtNum(r.liter,1)}</td>
+            <td>${fmtRatio(r.ratioStore)}</td>
+            <td class="${ratioClass(r.ratioAct, r.std)}">${fmtRatio(r.ratioAct)}</td>
+            <td>${fmtRatio(r.std)}</td>
+            <td class="num" style="color:${r.biayaGap>0?'#b45309':'#475569'};font-weight:600;">${fmtRp(r.biayaGap)}</td>
+            <td class="num" style="font-weight:700;">${fmtRp(r.kerugianBoros)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+
+    const top10 = g.slice(0, 10);
+    state.charts.gapCmp = new Chart(document.getElementById('chGapCmp'), {
+      type: 'bar',
+      data: {
+        labels: top10.map(r => `${r.ymd.slice(5)} | ${r.nopol}`),
+        datasets: [
+          { label: 'KM Store', data: top10.map(r => Math.round(r.kmStore)), backgroundColor: '#2563eb', borderRadius: 3 },
+          { label: 'KM Actual', data: top10.map(r => Math.round(r.kmActual)), backgroundColor: '#dc2626', borderRadius: 3 }
+        ]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+    });
+
+    const top12 = g.slice(0, 12);
+    state.charts.gapTop = new Chart(document.getElementById('chGapTop'), {
+      type: 'bar',
+      data: {
+        labels: top12.map(r => `${r.ymd.slice(5)} | ${r.nopol}`),
+        datasets: [{ label: 'Gap KM (Actual - Store)', data: top12.map(r => Math.round(r.gapKm)), backgroundColor: '#b45309', borderRadius: 4 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    document.getElementById('expGap').onclick = () => {
+      downloadCsv('gap_akumulasi_pengisian_bbm.csv',
+        ['Tgl_Isi','Nopol','Nama','Hari_Akum','Stores','KM_Store','KM_Actual','Gap_KM','Gap_Pct','Liter','Ratio_Store','Ratio_Actual','Std','Est_Biaya_Gap','Kerugian_Boros','Status'],
+        g.map(r => [r.ymd,r.nopol,r.nama,r.carryDays,r.stores,Math.round(r.kmStore),Math.round(r.kmActual),Math.round(r.gapKm),r.gapPct.toFixed(1),r.liter.toFixed(2),fmtRatio(r.ratioStore),fmtRatio(r.ratioAct),fmtRatio(r.std),Math.round(r.biayaGap),Math.round(r.kerugianBoros),r.status])
+      );
+    };
+  }
+
+  function renderAudit(box) {
+    const units = state.auditUnits;
+    if (!units.length) { box.innerHTML = '<div class="sec-box">Tidak ada data audit.</div>'; return; }
+    const nHigh = units.filter(u => u.level === 'Tinggi').length;
+    const nMed = units.filter(u => u.level === 'Sedang').length;
+    const nPrice = state.auditCycles.filter(r => r.fHarga).length;
+    const nGap = state.auditCycles.filter(r => r.fGap).length;
+
+    const topNames = units.slice(0, 3).map(u => `<b>${esc(u.nopol)}</b> (${esc(u.nama)}, skor ${u.skor})`).join(', ');
+    const flagged = state.auditCycles.filter(r => r.numFlags > 0).sort((a,b) => b.numFlags - a.numFlags || b.kerugianBoros - a.kerugianBoros);
+
+    box.innerHTML = `
+      <div class="note-box ${nHigh > 0 ? 'danger' : 'good'}">
+        ${nHigh > 0
+          ? `<b>Prioritas Audit Utama (${nHigh} risiko tinggi, ${nMed} sedang):</b> Fokus verifikasi foto struk, odometer, dan GPS pada ${topNames}.`
+          : `<b>Risiko Terkendali:</b> Tidak ada unit masuk kategori risiko tinggi pada ambang saat ini.`}
+      </div>
+      ${nPrice > 0 ? `<div class="note-box warn"><b>Anomali Harga/Liter (${nPrice} siklus):</b> Ada harga di atas median ${fmtRp(state.medHarga)}/L + ${document.getElementById('thrPricePct').value}%. Cek jenis BBM / salah input struk.</div>` : ''}
+      ${nGap > 0 ? `<div class="note-box warn"><b>Anomali Gap KM Actual &gt; Store (${nGap} siklus):</b> Ada selisih melebihi ambang (+${document.getElementById('thrGapKm').value} km / +${document.getElementById('thrGapPct').value}%). Cek rute memutar atau data Bmover.</div>` : ''}
+
+      <div class="sec-box">
+        <div class="sec-head">
+          <div>
+            <p class="sec-title">Tabel Prioritas Audit &amp; Skor Risiko (Full Width)</p>
+            <p class="sec-sub">Bobot skor (0–100): Boros berulang 35%, kerugian Rp 30%, KM Actual &gt; Store 20%, anomali harga/L &amp; rasio ekstrem 15%.</p>
+          </div>
+          <button class="btn btn-export btn-sm" id="expAudit">⬇ Download CSV</button>
+        </div>
+        <div class="tbl-wrap"><table class="cr-table">
+          <thead><tr>
+            <th>Risiko</th><th class="num">Skor</th><th class="left">Nopol</th><th class="left">Nama</th>
+            <th class="left">Area</th><th class="num">Siklus</th><th>Ratio</th><th>Std</th>
+            <th class="num">Kerugian Rp</th><th class="num">Biaya Gap KM</th>
+            <th class="num">#Boros</th><th class="num">#GapKM</th><th class="num">#Harga</th><th class="left">Saran Audit</th>
+          </tr></thead>
+          <tbody>${units.map(u => {
+            const pill = u.level === 'Tinggi' ? 'r-tinggi' : (u.level === 'Sedang' ? 'r-sedang' : 'r-rendah');
+            return `<tr>
+              <td><span class="r-pill ${pill}">${u.level}</span></td>
+              <td class="num"><b>${u.skor}</b></td>
+              <td class="left"><b>${esc(u.nopol)}</b></td>
+              <td class="left">${esc(u.nama)}</td>
+              <td class="left">${esc(u.area)}</td>
+              <td class="num">${u.siklus}</td>
+              <td class="${ratioClass(u.ratio, u.std)}">${fmtRatio(u.ratio)}</td>
+              <td>${fmtRatio(u.std)}</td>
+              <td class="num" style="font-weight:700;color:#b45309;">${fmtRp(u.loss)}</td>
+              <td class="num">${fmtRp(u.biayaGap)}</td>
+              <td class="num">${u.cBoros}</td>
+              <td class="num">${u.cGap}</td>
+              <td class="num">${u.cHarga}</td>
+              <td class="left">${esc(u.saran)}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>
+      </div>
+
+      <div class="chart-card" style="margin-bottom:12px;">
+        <p class="chart-title">Top 12 Unit Berdasarkan Skor Risiko Audit (0–100)</p>
+        <div class="chart-wrap"><canvas id="chRisk"></canvas></div>
+      </div>
+
+      <div class="sec-box">
+        <div class="sec-head">
+          <div>
+            <p class="sec-title">Daftar Siklus Pengisian Ber-Flag (${flagged.length} siklus)</p>
+            <p class="sec-sub">Detail spesifik untuk pengecekan foto struk, odometer, dan rute GPS di lapangan.</p>
+          </div>
+          <button class="btn btn-export btn-sm" id="expFlag">⬇ Download CSV</button>
+        </div>
+        <div class="tbl-wrap"><table class="cr-table">
+          <thead><tr>
+            <th>Tanggal</th><th class="left">Nopol</th><th class="left">Nama</th><th class="left">Store</th>
+            <th class="num">KM Store</th><th class="num">KM Actual</th><th class="num">Gap KM</th>
+            <th class="num">Liter</th><th class="num">Harga/L</th><th>Ratio</th><th>Std</th>
+            <th class="num">Kerugian Rp</th><th class="num">#Flag</th><th class="left">Indikasi / Keterangan</th>
+          </tr></thead>
+          <tbody>${flagged.map(r => `<tr>
+            <td>${esc(r.ymd)}</td>
+            <td class="left"><b>${esc(r.nopol)}</b></td>
+            <td class="left">${esc(r.nama)}</td>
+            <td class="left">${esc(r.stores)}</td>
+            <td class="num">${fmtNum(r.kmStore)}</td>
+            <td class="num">${fmtNum(r.kmActual)}</td>
+            <td class="num" style="color:${r.gapKm>0?'#b91c1c':'#15803d'};font-weight:700;">${isFinite(r.gapKm)?(r.gapKm>=0?'+':'')+fmtNum(r.gapKm):'-'}</td>
+            <td class="num">${fmtNum(r.liter,1)}</td>
+            <td class="num">${fmtRp(r.hargaEff)}</td>
+            <td class="${ratioClass(r.ratioAct, r.std)}">${fmtRatio(r.ratioAct)}</td>
+            <td>${fmtRatio(r.std)}</td>
+            <td class="num" style="font-weight:700;">${fmtRp(r.kerugianBoros)}</td>
+            <td class="num"><b>${r.numFlags}</b></td>
+            <td class="left">${esc(r.alasan)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+
+    const tr = units.slice(0, 12);
+    state.charts.risk = new Chart(document.getElementById('chRisk'), {
+      type: 'bar',
+      data: {
+        labels: tr.map(u => `${u.nopol} (${u.nama})`),
+        datasets: [{
+          label: 'Skor Risiko', data: tr.map(u => u.skor),
+          backgroundColor: tr.map(u => u.level === 'Tinggi' ? '#dc2626' : (u.level === 'Sedang' ? '#f59e0b' : '#16a34a')),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { min: 0, max: 100 } }
+      }
+    });
+
+    document.getElementById('expAudit').onclick = () => {
+      downloadCsv('prioritas_audit_risiko_bbm.csv',
+        ['Risiko','Skor','Nopol','Nama','Area','Siklus','Ratio','Std','Kerugian_Rp','Biaya_Gap_KM','Cnt_Boros','Cnt_GapKM','Cnt_Harga','Saran_Audit'],
+        units.map(u => [u.level,u.skor,u.nopol,u.nama,u.area,u.siklus,fmtRatio(u.ratio),fmtRatio(u.std),Math.round(u.loss),Math.round(u.biayaGap),u.cBoros,u.cGap,u.cHarga,u.saran])
+      );
+    };
+    document.getElementById('expFlag').onclick = () => {
+      downloadCsv('detail_siklus_flag_bbm.csv',
+        ['Tanggal','Nopol','Nama','Stores','KM_Store','KM_Actual','Gap_KM','Liter','Harga_L','Ratio','Std','Kerugian_Rp','Num_Flags','Alasan'],
+        flagged.map(r => [r.ymd,r.nopol,r.nama,r.stores,Math.round(r.kmStore),Math.round(r.kmActual),isFinite(r.gapKm)?Math.round(r.gapKm):'',r.liter.toFixed(2),Math.round(r.hargaEff),fmtRatio(r.ratioAct),fmtRatio(r.std),Math.round(r.kerugianBoros),r.numFlags,r.alasan])
+      );
+    };
+  }
+
+  // ==========================================
+  // LOAD CSV
+  // ==========================================
+  function loadCsv() {
+    const url = document.getElementById('csvUrlInput').value.trim();
+    document.getElementById('loadingBox').classList.remove('hidden');
+    document.getElementById('contentArea').classList.add('hidden');
+    document.getElementById('statusText').textContent = 'Mengambil data terbaru dari Google Sheets...';
+
+    Papa.parse(url, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: res => {
+        state.rawRows = res.data || [];
+        processRaw(state.rawRows);
+        populateFilterDropdowns();
+        document.getElementById('loadingBox').classList.add('hidden');
+        document.getElementById('contentArea').classList.remove('hidden');
+        document.getElementById('lastUpdateText').textContent = 'Diperbarui: ' + new Date().toLocaleTimeString('id-ID');
+        applyFilters();
+      },
+      error: err => {
+        document.getElementById('loadingBox').textContent = 'Gagal memuat CSV: ' + (err && err.message ? err.message : err);
+        document.getElementById('statusText').textContent = 'Error memuat CSV';
+      }
+    });
+  }
+
+  // ==========================================
+  // EVENT BINDING
+  // ==========================================
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeTab = btn.dataset.tab;
+      renderActiveTab();
+    });
+  });
+
+  document.getElementById('fArea').addEventListener('change', () => { updateSubAreaDropdown(); applyFilters(); });
+  document.getElementById('fSub').addEventListener('change', applyFilters);
+  document.getElementById('btnApply').addEventListener('click', applyFilters);
+  document.getElementById('btnRefresh').addEventListener('click', loadCsv);
+  document.getElementById('btnReloadCsv').addEventListener('click', loadCsv);
+  document.getElementById('chkExcl15').addEventListener('change', renderActiveTab);
+  ['thrGapPct','thrGapKm','thrPricePct'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => { computeAudit(); updateKPIs(); renderActiveTab(); });
+  });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    document.getElementById('fArea').value = '';
+    updateSubAreaDropdown();
+    document.getElementById('fSub').value = '';
+    document.getElementById('fSearch').value = '';
+    const dates = state.cycles.map(r => r.ymd).filter(Boolean).sort();
+    if (dates.length) {
+      document.getElementById('fStart').value = dates[0];
+      document.getElementById('fEnd').value = dates[dates.length - 1];
+    }
+    applyFilters();
+  });
+  document.getElementById('fSearch').addEventListener('keydown', e => {
+    if (e.key === 'Enter') applyFilters();
+  });
+
+  // Start
+  loadCsv();
+</script>
+</body>
+</html>
