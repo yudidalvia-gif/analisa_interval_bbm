@@ -411,6 +411,27 @@
     td.cell-sesuai { background: var(--sesuai-bg) !important; color: var(--sesuai-tx) !important; font-weight: 700; }
     td.cell-atas   { background: var(--atas-bg) !important;   color: var(--atas-tx) !important;   font-weight: 700; }
     td.cell-empty  { color: #94a3b8; }
+    /* Freeze 1 kolom Nama di kiri untuk tabel lebar */
+    table.cr-table th.freeze-col {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      background: #e2e8f0;
+      border-right: 2px solid #94a3b8;
+      text-align: left;
+      min-width: 155px;
+    }
+    table.cr-table td.freeze-col {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #ffffff;
+      border-right: 2px solid #94a3b8;
+      text-align: left;
+      font-weight: 700;
+    }
+    table.cr-table tr:nth-child(even) td.freeze-col { background: #f8fafc; }
+    table.cr-table tr:hover td.freeze-col { background: #eff6ff; }
 
     .r-pill {
       display: inline-block;
@@ -1389,7 +1410,7 @@
         </div>
         <div class="tbl-wrap"><table class="cr-table">
           <thead><tr>
-            <th>Risiko</th><th class="num">Skor</th><th class="left">Nopol</th><th class="left">Nama</th>
+            <th class="freeze-col">Nama</th><th>Risiko</th><th class="num">Skor</th><th class="left">Nopol</th>
             <th class="left">Area</th><th class="num">Siklus</th><th>Ratio</th><th>Std</th>
             <th class="num">Kerugian Rp</th><th class="num">Biaya Gap KM</th>
             <th class="num">#Boros</th><th class="num">#GapKM</th><th class="num">#Harga</th><th class="left">Saran Audit</th>
@@ -1397,10 +1418,10 @@
           <tbody>${units.map(u => {
             const pill = u.level === 'Tinggi' ? 'r-tinggi' : (u.level === 'Sedang' ? 'r-sedang' : 'r-rendah');
             return `<tr>
+              <td class="freeze-col">${esc(u.nama)}</td>
               <td><span class="r-pill ${pill}">${u.level}</span></td>
               <td class="num"><b>${u.skor}</b></td>
               <td class="left"><b>${esc(u.nopol)}</b></td>
-              <td class="left">${esc(u.nama)}</td>
               <td class="left">${esc(u.area)}</td>
               <td class="num">${u.siklus}</td>
               <td class="${ratioClass(u.ratio, u.std)}">${fmtRatio(u.ratio)}</td>
@@ -1431,15 +1452,15 @@
         </div>
         <div class="tbl-wrap"><table class="cr-table">
           <thead><tr>
-            <th>Tanggal</th><th class="left">Nopol</th><th class="left">Nama</th><th class="left">Store</th>
+            <th class="freeze-col">Nama</th><th>Tanggal</th><th class="left">Nopol</th><th class="left">Store</th>
             <th class="num">KM Store</th><th class="num">KM Actual</th><th class="num">Gap KM</th>
             <th class="num">Liter</th><th class="num">Harga/L</th><th>Ratio</th><th>Std</th>
             <th class="num">Kerugian Rp</th><th class="num">#Flag</th><th class="left">Indikasi / Keterangan</th>
           </tr></thead>
           <tbody>${flagged.map(r => `<tr>
+            <td class="freeze-col">${esc(r.nama)}</td>
             <td>${esc(r.ymd)}</td>
             <td class="left"><b>${esc(r.nopol)}</b></td>
-            <td class="left">${esc(r.nama)}</td>
             <td class="left">${esc(r.stores)}</td>
             <td class="num">${fmtNum(r.kmStore)}</td>
             <td class="num">${fmtNum(r.kmActual)}</td>
