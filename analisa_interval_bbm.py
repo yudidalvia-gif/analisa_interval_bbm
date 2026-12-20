@@ -11,7 +11,7 @@ import streamlit as st
 # KONFIGURASI HALAMAN
 # ==========================================
 st.set_page_config(
-    page_title="Analytics Ratio & Audit Biaya BBM",
+    page_title="Control Ratio BBM & Analisa Biaya",
     page_icon="⛽",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -24,124 +24,126 @@ DEFAULT_CSV_URL = (
 )
 
 # ==========================================
-# STYLING DASHBOARD ANALISIS DATA
+# TEMA BERSIH ALA CONTROL RATIO BBM (HIGH CONTRAST)
 # ==========================================
 st.markdown(
     """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-        html, body, [class*="css"] {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
-        .stApp {
-            background-color: #f4f6fa;
+        html, body, .stApp {
+            background-color: #f8fafc;
+            color: #0f172a;
         }
         .block-container {
-            padding-top: 1.15rem !important;
+            padding-top: 1.1rem !important;
             padding-bottom: 2.5rem !important;
-            max-width: 1460px;
-        }
-        /* Sidebar */
-        section[data-testid="stSidebar"] {
-            background: #0f172a;
-            border-right: 1px solid #1e293b;
-        }
-        section[data-testid="stSidebar"] * {
-            color: #e2e8f0 !important;
-        }
-        section[data-testid="stSidebar"] input,
-        section[data-testid="stSidebar"] select,
-        section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
-            background-color: #1e293b !important;
-            color: #f8fafc !important;
-            border-color: #334155 !important;
-        }
-        section[data-testid="stSidebar"] .stButton > button {
-            background: #2563eb !important;
-            color: #ffffff !important;
-            border: none !important;
-            font-weight: 600 !important;
-        }
-        section[data-testid="stSidebar"] .stButton > button:hover {
-            background: #1d4ed8 !important;
-        }
-        section[data-testid="stSidebar"] hr {
-            border-color: #1e293b !important;
-        }
-        section[data-testid="stSidebar"] .stCaption {
-            color: #94a3b8 !important;
+            max-width: 1480px;
         }
 
-        /* Header */
-        .app-header {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #1e3a8a 100%);
-            border-radius: 14px;
-            padding: 18px 24px;
-            margin-bottom: 16px;
+        /* Sidebar terang, rapi, dan kontras tinggi */
+        section[data-testid="stSidebar"] {
+            background-color: #ffffff;
+            border-right: 1px solid #e2e8f0;
+        }
+        section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3 {
+            color: #1e3a8a;
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+        section[data-testid="stSidebar"] label,
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] span {
+            color: #1e293b;
+        }
+        /* Navigasi menu di sidebar */
+        section[data-testid="stSidebar"] div[role="radiogroup"] {
+            gap: 6px;
+        }
+        section[data-testid="stSidebar"] div[role="radiogroup"] label {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 9px 12px;
+            width: 100%;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #334155 !important;
+            transition: all 0.15s ease;
+        }
+        section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1e3a8a !important;
+        }
+        section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
+            background: #1e3a8a;
+            border-color: #1e3a8a;
+            color: #ffffff !important;
+        }
+        section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) span,
+        section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p {
+            color: #ffffff !important;
+        }
+
+        /* Header ala Control Ratio BBM */
+        .cr-header {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid #1e3a8a;
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 12px;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+            gap: 10px;
         }
-        .app-brand {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-        .app-icon {
-            width: 46px;
-            height: 46px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-        }
-        .app-title {
-            font-size: 1.28rem;
+        .cr-title {
+            font-size: 1.18rem;
             font-weight: 800;
-            color: #ffffff;
+            color: #0f172a;
             margin: 0;
-            letter-spacing: -0.02em;
         }
-        .app-sub {
-            font-size: 0.82rem;
-            color: #cbd5e1;
-            margin: 3px 0 0 0;
+        .cr-title span {
+            color: #64748b;
+            font-weight: 500;
+            font-size: 0.9rem;
         }
-        .legend-group {
+        .legend-row {
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
         }
-        .badge {
+        .leg {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 5px 11px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.76rem;
+            font-weight: 700;
         }
-        .badge-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-        .badge-boros  { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.4); }
-        .badge-boros .badge-dot  { background: #fbbf24; }
-        .badge-sesuai { background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(74, 222, 128, 0.4); }
-        .badge-sesuai .badge-dot { background: #4ade80; }
-        .badge-atas   { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.4); }
-        .badge-atas .badge-dot   { background: #38bdf8; }
+        .leg-boros  { background: #fef08a; color: #713f12; border: 1px solid #facc15; }
+        .leg-sesuai { background: #bbf7d0; color: #14532d; border: 1px solid #4ade80; }
+        .leg-atas   { background: #bae6fd; color: #0c4a6e; border: 1px solid #38bdf8; }
 
-        /* KPI Cards */
+        /* Card filter di atas */
+        .filter-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 2px;
+        }
+
+        /* KPI Row */
         .kpi-row {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 10px;
+            margin: 10px 0 14px 0;
         }
         @media (max-width: 1180px) {
             .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -152,91 +154,65 @@ st.markdown(
         .kpi-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-top: 3px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 14px 16px;
-            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+            border-top: 3px solid #1e3a8a;
+            border-radius: 10px;
+            padding: 12px 14px;
         }
-        .kpi-card.accent-blue   { border-top-color: #2563eb; }
-        .kpi-card.accent-slate  { border-top-color: #334155; }
-        .kpi-card.accent-amber  { border-top-color: #d97706; }
-        .kpi-card.accent-red    { border-top-color: #dc2626; }
-        .kpi-card.accent-green  { border-top-color: #16a34a; }
-        .kpi-title {
-            font-size: 0.72rem;
+        .kpi-card.amber { border-top-color: #d97706; }
+        .kpi-card.red   { border-top-color: #dc2626; }
+        .kpi-card.green { border-top-color: #16a34a; }
+        .kpi-card.slate { border-top-color: #475569; }
+        .kpi-label {
+            font-size: 0.71rem;
             font-weight: 700;
             color: #64748b;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 6px;
-        }
-        .kpi-value {
-            font-size: 1.38rem;
-            font-weight: 800;
-            color: #0f172a;
-            line-height: 1.15;
-            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.04em;
             margin-bottom: 4px;
         }
-        .kpi-value.primary { color: #1d4ed8; }
-        .kpi-value.danger  { color: #b91c1c; }
-        .kpi-value.warn    { color: #b45309; }
-        .kpi-value.success { color: #15803d; }
-        .kpi-meta {
-            font-size: 0.74rem;
+        .kpi-val {
+            font-size: 1.28rem;
+            font-weight: 800;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+            margin-bottom: 3px;
+        }
+        .kpi-val.blue  { color: #1e3a8a; }
+        .kpi-val.amber { color: #b45309; }
+        .kpi-val.red   { color: #b91c1c; }
+        .kpi-val.green { color: #15803d; }
+        .kpi-sub {
+            font-size: 0.73rem;
             color: #64748b;
-            line-height: 1.3;
         }
 
-        /* Tabs */
-        .stTabs [data-baseweb="tab-list"] {
-            gap: 6px;
-            background: #e2e8f0;
-            padding: 5px;
-            border-radius: 11px;
-            margin-bottom: 14px;
-        }
-        .stTabs [data-baseweb="tab"] {
-            border-radius: 8px;
-            padding: 8px 16px;
-            font-weight: 600;
-            font-size: 0.84rem;
-            color: #334155;
-            background: transparent;
-        }
-        .stTabs [aria-selected="true"] {
-            background: #ffffff !important;
-            color: #0f172a !important;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
-        }
-
-        /* Cards */
-        .card {
+        /* Section Box */
+        .sec-box {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 16px 20px;
-            margin-bottom: 14px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
         }
-        .card-title {
-            font-size: 0.98rem;
-            font-weight: 700;
+        .sec-title {
+            font-size: 0.96rem;
+            font-weight: 800;
             color: #0f172a;
-            margin: 0 0 3px 0;
+            margin: 0 0 2px 0;
         }
-        .card-sub {
+        .sec-sub {
             font-size: 0.79rem;
-            color: #64748b;
-            margin: 0 0 12px 0;
+            color: #475569;
+            margin: 0 0 10px 0;
         }
 
-        /* Matrix table */
+        /* Matrix table identik dengan Control Ratio BBM */
         .matrix-wrap {
             overflow: auto;
-            max-height: 540px;
+            max-height: 560px;
             border: 1px solid #cbd5e1;
-            border-radius: 10px;
+            border-radius: 8px;
             background: #ffffff;
         }
         table.matrix {
@@ -248,106 +224,75 @@ st.markdown(
             white-space: nowrap;
         }
         table.matrix th {
-            background: #1e293b;
-            color: #f8fafc;
-            font-weight: 600;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-weight: 700;
             padding: 9px 10px;
             text-align: center;
-            border-bottom: 1px solid #334155;
-            border-right: 1px solid #334155;
+            border-bottom: 2px solid #cbd5e1;
+            border-right: 1px solid #e2e8f0;
             position: sticky;
             top: 0;
             z-index: 2;
         }
-        table.matrix th.col-driver { text-align: left; left: 0; z-index: 4; min-width: 170px; background: #0f172a; }
-        table.matrix th.col-nopol  { text-align: left; left: 170px; z-index: 4; min-width: 112px; background: #0f172a; }
-        table.matrix th.col-std    { text-align: center; left: 282px; z-index: 4; min-width: 68px; background: #0f172a; }
-        table.matrix th.col-avg    { text-align: center; left: 350px; z-index: 4; min-width: 78px; background: #0f172a; border-right: 2px solid #475569; }
+        table.matrix th.col-driver { text-align: left; left: 0; z-index: 4; min-width: 175px; background: #e2e8f0; }
+        table.matrix th.col-nopol  { text-align: left; left: 175px; z-index: 4; min-width: 112px; background: #e2e8f0; }
+        table.matrix th.col-std    { text-align: center; left: 287px; z-index: 4; min-width: 72px; background: #e2e8f0; }
+        table.matrix th.col-avg    { text-align: center; left: 359px; z-index: 4; min-width: 82px; background: #dbeafe; color: #1e3a8a; border-right: 2px solid #94a3b8; }
         table.matrix td {
             padding: 7px 10px;
             border-bottom: 1px solid #e2e8f0;
-            border-right: 1px solid #f1f5f9;
+            border-right: 1px solid #e2e8f0;
             text-align: center;
-            color: #1e293b;
-        }
-        table.matrix td.col-driver {
-            text-align: left;
-            position: sticky;
-            left: 0;
-            z-index: 1;
-            background: #ffffff;
-            font-weight: 600;
             color: #0f172a;
         }
+        table.matrix td.col-driver {
+            text-align: left; position: sticky; left: 0; z-index: 1;
+            background: #ffffff; font-weight: 700; color: #0f172a;
+        }
         table.matrix td.col-nopol {
-            text-align: left;
-            position: sticky;
-            left: 170px;
-            z-index: 1;
-            background: #ffffff;
-            color: #334155;
-            font-weight: 500;
+            text-align: left; position: sticky; left: 175px; z-index: 1;
+            background: #ffffff; color: #334155; font-weight: 500;
         }
         table.matrix td.col-std {
-            text-align: center;
-            position: sticky;
-            left: 282px;
-            z-index: 1;
-            background: #f8fafc;
-            color: #475569;
-            font-weight: 600;
+            text-align: center; position: sticky; left: 287px; z-index: 1;
+            background: #f8fafc; color: #334155; font-weight: 600;
         }
         table.matrix td.col-avg {
-            text-align: center;
-            position: sticky;
-            left: 350px;
-            z-index: 1;
-            font-weight: 700;
-            border-right: 2px solid #cbd5e1;
+            text-align: center; position: sticky; left: 359px; z-index: 1;
+            font-weight: 800; border-right: 2px solid #94a3b8;
         }
-        td.cell-boros  { background: #fef3c7 !important; color: #78350f !important; font-weight: 600; }
-        td.cell-sesuai { background: #dcfce7 !important; color: #14532d !important; font-weight: 600; }
-        td.cell-atas   { background: #e0f2fe !important; color: #0c4a6e !important; font-weight: 600; }
-        td.cell-empty  { background: #ffffff; color: #cbd5e1; }
+        td.cell-boros  { background: #fef08a !important; color: #713f12 !important; font-weight: 700; }
+        td.cell-sesuai { background: #bbf7d0 !important; color: #14532d !important; font-weight: 700; }
+        td.cell-atas   { background: #bae6fd !important; color: #0c4a6e !important; font-weight: 700; }
+        td.cell-empty  { background: #ffffff; color: #94a3b8; }
 
-        /* Callouts / Findings */
-        .rec-box {
+        /* Callout box */
+        .note-box {
             background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-left: 4px solid #2563eb;
-            border-radius: 10px;
-            padding: 12px 15px;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #1e3a8a;
+            border-radius: 8px;
+            padding: 10px 14px;
             margin-bottom: 10px;
             color: #1e293b;
-            font-size: 0.85rem;
-            line-height: 1.48;
+            font-size: 0.84rem;
+            line-height: 1.45;
         }
-        .rec-box.danger { background: #fef2f2; border-color: #fecaca; border-left-color: #dc2626; }
-        .rec-box.warn   { background: #fffbeb; border-color: #fde68a; border-left-color: #d97706; }
-        .rec-box.good   { background: #f0fdf4; border-color: #bbf7d0; border-left-color: #16a34a; }
+        .note-box.warn   { background: #fffbeb; border-color: #fcd34d; border-left-color: #d97706; color: #78350f; }
+        .note-box.danger { background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; color: #7f1d1d; }
+        .note-box.good   { background: #f0fdf4; border-color: #86efac; border-left-color: #16a34a; color: #14532d; }
 
-        .pill {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            margin-right: 4px;
-        }
-        .pill-high { background: #fee2e2; color: #991b1b; }
-        .pill-med  { background: #fef3c7; color: #92400e; }
-        .pill-low  { background: #dcfce7; color: #166534; }
-
+        /* Tombol download & refresh */
         .stDownloadButton > button {
+            background: #1e3a8a !important;
+            color: #ffffff !important;
+            border: none !important;
             border-radius: 8px !important;
             font-weight: 600 !important;
-            border: 1px solid #cbd5e1 !important;
-            background: #0f172a !important;
-            color: #ffffff !important;
         }
         .stDownloadButton > button:hover {
             background: #1d4ed8 !important;
-            border-color: #1d4ed8 !important;
         }
     </style>
     """,
@@ -423,19 +368,20 @@ def ratio_class(val: float, std: float) -> str:
     return "cell-atas"
 
 
-def chart_theme(ch: alt.Chart) -> alt.Chart:
+def apply_chart_theme(ch):
+    """Terapkan tema hanya SEKALI di akhir (aman untuk Altair v5/v6 termasuk LayerChart)."""
     return (
         ch.configure_view(stroke=None)
         .configure_axis(
             gridColor="#e2e8f0",
             domainColor="#cbd5e1",
             tickColor="#cbd5e1",
-            labelColor="#475569",
-            titleColor="#334155",
+            labelColor="#334155",
+            titleColor="#0f172a",
             labelFontSize=11,
             titleFontSize=11,
         )
-        .configure_legend(labelColor="#334155", titleColor="#334155", orient="top")
+        .configure_legend(labelColor="#334155", titleColor="#0f172a", orient="top")
     )
 
 
@@ -458,17 +404,13 @@ def siapkan_data(raw: pd.DataFrame):
     df["Sub Area"] = col_or_empty("Sub Area").astype(str).str.strip()
     df["Id_Store"] = col_or_empty("Id_Store").astype(str).str.strip().str.upper()
 
-    # Prioritas tanggal persis ControlRatio.gs:
-    # Tgl_Pengajuan || Tgl_Order || Tgl_Closing_Trip || Tgl_Closing
+    # Prioritas tanggal persis ControlRatio.gs
     tgl_pengajuan = pd.to_datetime(col_or_empty("Tgl_Pengajuan"), errors="coerce")
     tgl_order = pd.to_datetime(col_or_empty("Tgl_Order"), errors="coerce")
     tgl_closing_trip = pd.to_datetime(col_or_empty("Tgl_Closing_Trip"), errors="coerce")
     tgl_closing = pd.to_datetime(col_or_empty("Tgl_Closing"), errors="coerce")
     df["tgl_efektif"] = (
-        tgl_pengajuan
-        .fillna(tgl_order)
-        .fillna(tgl_closing_trip)
-        .fillna(tgl_closing)
+        tgl_pengajuan.fillna(tgl_order).fillna(tgl_closing_trip).fillna(tgl_closing)
     )
     df["tgl_str"] = df["tgl_efektif"].dt.strftime("%Y-%m-%d")
 
@@ -493,7 +435,6 @@ def siapkan_data(raw: pd.DataFrame):
         .fillna(0.0)
     )
 
-    # Basis baris trip untuk analisa KM Store vs KM Actual (Bmover & Odo)
     km_store_df = df.copy()
     delta_odo_row = km_store_df["odo_akhir"] - km_store_df["odo_awal"]
     km_store_df["km_aktual_odo"] = np.where(
@@ -505,12 +446,7 @@ def siapkan_data(raw: pd.DataFrame):
         km_store_df["km_aktual_odo"],
     )
 
-    # ==========================================================
-    # FILL-TO-FILL PERSIS ControlRatio.gs:
-    # Group by (NIK_Driver + Nopol), agregasi per tanggal (tgl_str),
-    # akumulasi Total_KM_Bmover & KM_Store dari hari tanpa isi BBM
-    # sampai tanggal pengisian BBM berikutnya (carry-over lintas bulan).
-    # ==========================================================
+    # Fill-to-Fill persis ControlRatio.gs
     base = df[df["tgl_str"].notna() & (df["tgl_str"] != "") & (df["Nopol"] != "")].copy()
     base["group_key"] = base["NIK_Driver"].fillna("") + "||" + base["Nopol"].fillna("")
 
@@ -589,11 +525,9 @@ def siapkan_data(raw: pd.DataFrame):
                 selisih_rp_net = (selisih_liter * harga_eff) if (valid_std and harga_eff > 0) else 0.0
                 kerugian_boros = selisih_rp_net if selisih_rp_net > 0 else 0.0
 
-                # Gap akumulasi KM Actual vs KM Store saat pengisian BBM
                 has_store = cycle_store > 0
                 gap_km = (cycle_km - cycle_store) if has_store else np.nan
                 gap_pct = ((gap_km / cycle_store) * 100.0) if (has_store and cycle_store > 0) else np.nan
-                # Estimasi dampak biaya dari selisih KM (jika KM Actual > KM Store)
                 biaya_gap_km = (
                     (gap_km / std_val) * harga_eff
                     if (has_store and pd.notna(std_val) and std_val > 0 and harga_eff > 0)
@@ -647,7 +581,6 @@ def siapkan_data(raw: pd.DataFrame):
                     "Tipe_Hitung": f"FILL-TO-FILL ({cum_days} hari)" if cum_days > 1 else "FILL-TO-FILL (Harian)",
                 })
 
-                # Reset akumulasi setelah pengisian BBM selesai
                 cum_km = 0.0
                 cum_store = 0.0
                 cum_days = 0
@@ -667,13 +600,7 @@ def siapkan_data(raw: pd.DataFrame):
     return d, km_store_df
 
 
-def hitung_audit_fraud(
-    valid_f: pd.DataFrame,
-    gap_pct_thresh: float,
-    gap_km_thresh: float,
-    price_anom_pct: float,
-):
-    """Deteksi indikator risiko / anomali objektif untuk prioritas audit operasional."""
+def hitung_audit_fraud(valid_f, gap_pct_thresh, gap_km_thresh, price_anom_pct):
     if valid_f.empty:
         return pd.DataFrame(), pd.DataFrame(), np.nan
 
@@ -683,25 +610,15 @@ def hitung_audit_fraud(
         med_harga = np.nan
 
     df["flag_boros"] = df["status_ratio"] == "Boros (< Std)"
-    df["flag_gap_km"] = (
-        df["gap_km_akum"].notna()
-        & (
-            (df["gap_km_akum"] >= gap_km_thresh)
-            | (df["gap_pct_akum"] >= gap_pct_thresh)
-        )
+    df["flag_gap_km"] = df["gap_km_akum"].notna() & (
+        (df["gap_km_akum"] >= gap_km_thresh) | (df["gap_pct_akum"] >= gap_pct_thresh)
     )
     df["flag_gap_neg"] = df["gap_km_akum"].notna() & (df["gap_km_akum"] <= -gap_km_thresh)
-    df["flag_harga"] = (
-        pd.notna(med_harga)
-        & (df["harga_efektif"] > med_harga * (1.0 + price_anom_pct / 100.0))
-    )
+    df["flag_harga"] = pd.notna(med_harga) & (df["harga_efektif"] > med_harga * (1.0 + price_anom_pct / 100.0))
     df["flag_ekstrem_ratio"] = (
         df["std_num"].notna()
         & (df["std_num"] > 0)
-        & (
-            (df["ratio_aktual"] < df["std_num"] * 0.65)
-            | (df["ratio_aktual"] > df["std_num"] * 1.45)
-        )
+        & ((df["ratio_aktual"] < df["std_num"] * 0.65) | (df["ratio_aktual"] > df["std_num"] * 1.45))
     )
 
     def _alasan(r):
@@ -726,7 +643,6 @@ def hitung_audit_fraud(
         + df["flag_ekstrem_ratio"].astype(int)
     )
 
-    # Agregasi skor risiko audit (0 - 100) per Driver + Nopol
     audit = (
         df.groupby(["Nama", "Nopol", "Area"], as_index=False)
         .agg(
@@ -749,22 +665,16 @@ def hitung_audit_fraud(
     )
     audit["Pct_Boros"] = np.where(audit["Siklus"] > 0, audit["Cnt_Boros"] / audit["Siklus"] * 100.0, 0.0)
     audit["Pct_Gap_KM"] = np.where(audit["Siklus"] > 0, audit["Cnt_Gap_KM"] / audit["Siklus"] * 100.0, 0.0)
-
     max_loss = audit["Kerugian_Boros"].max()
     loss_norm = (audit["Kerugian_Boros"] / max_loss * 100.0) if (pd.notna(max_loss) and max_loss > 0) else 0.0
-
-    # Bobot transparan (total 100)
     audit["Skor_Risiko"] = (
         0.35 * audit["Pct_Boros"]
         + 0.30 * loss_norm
         + 0.20 * audit["Pct_Gap_KM"]
         + 0.15 * np.minimum((audit["Cnt_Harga"] + audit["Cnt_Ekstrem"]) / audit["Siklus"].clip(lower=1) * 100.0, 100.0)
     ).round(1)
-
     audit["Level_Risiko"] = np.where(
-        audit["Skor_Risiko"] >= 55,
-        "Tinggi",
-        np.where(audit["Skor_Risiko"] >= 30, "Sedang", "Rendah"),
+        audit["Skor_Risiko"] >= 55, "Tinggi", np.where(audit["Skor_Risiko"] >= 30, "Sedang", "Rendah")
     )
 
     def _fokus(r):
@@ -786,7 +696,7 @@ def hitung_audit_fraud(
 
 def build_matrix_html(df_valid: pd.DataFrame) -> str:
     if df_valid.empty:
-        return "<p style='color:#64748b;padding:12px;'>Tidak ada data valid untuk ditampilkan pada filter ini.</p>"
+        return "<p style='color:#64748b;padding:12px;'>Tidak ada data valid pada filter ini.</p>"
 
     daily = (
         df_valid.groupby(["Nama", "Nopol", "tgl_str"], as_index=False)
@@ -811,14 +721,14 @@ def build_matrix_html(df_valid: pd.DataFrame) -> str:
 
     def short_tgl(t: str) -> str:
         dt = pd.to_datetime(t, errors="coerce")
-        return t if pd.isna(dt) else dt.strftime("%d/%m")
+        return t if pd.isna(dt) else dt.strftime("%d %b").upper()
 
     thead = [
         "<thead><tr>",
-        "<th class='col-driver'>DRIVER</th>",
+        "<th class='col-driver'>NAMA DRIVER</th>",
         "<th class='col-nopol'>NOPOL</th>",
-        "<th class='col-std'>STD</th>",
-        "<th class='col-avg'>AVG</th>",
+        "<th class='col-std'>STD RATIO</th>",
+        "<th class='col-avg'>AVERAGE RATIO</th>",
     ]
     for t in tgl_cols:
         thead.append(f"<th>{html.escape(short_tgl(t))}</th>")
@@ -846,31 +756,37 @@ def build_matrix_html(df_valid: pd.DataFrame) -> str:
 
 
 # ==========================================
-# SIDEBAR FILTER & PARAMETER AUDIT
+# SIDEBAR: MENU TAB DI SAMPING + PENGATURAN
 # ==========================================
 with st.sidebar:
-    st.markdown("### Control Tower BBM")
-    csv_url = st.text_input("URL Publish CSV", value=DEFAULT_CSV_URL)
-    if st.button("Refresh Data", use_container_width=True):
-        st.cache_data.clear()
-        st.rerun()
+    st.markdown("### ⛽ Control Ratio BBM")
+    st.caption("Analisa Fill-to-Fill & Audit Biaya")
+    st.divider()
+
+    menu = st.radio(
+        "MENU ANALISA",
+        [
+            "Matriks Ratio Harian",
+            "Ringkasan Unit & Biaya",
+            "Ketidaksesuaian KM Store",
+            "Gap Akumulasi Pengisian",
+            "Indikasi Fraud & Audit",
+        ],
+        index=0,
+    )
 
     st.divider()
-    st.markdown("**Metodologi Perhitungan**")
-    st.caption(
-        "Sinkron dengan **Control Ratio BBM** (`ControlRatio.gs`): "
-        "Fill-to-Fill akumulatif `Total_KM_Bmover` & `KM_Store` per `NIK_Driver + Nopol` per tanggal."
-    )
-    exclude_tgl_15 = st.checkbox(
-        "Kecualikan tgl 15 Des 2026 di analisa KM Store",
-        value=True,
-    )
+    with st.expander("Pengaturan Sumber Data", expanded=False):
+        csv_url = st.text_input("URL Publish CSV", value=DEFAULT_CSV_URL)
+        exclude_tgl_15 = st.checkbox("Kecualikan tgl 15 Des di analisa KM Store", value=True)
+        if st.button("Refresh Data CSV", use_container_width=True):
+            st.cache_data.clear()
+            st.rerun()
 
-    st.divider()
-    st.markdown("**Ambang Deteksi Anomali**")
-    gap_pct_thresh = st.slider("Gap KM Actual > Store (%)", min_value=5, max_value=50, value=15, step=5)
-    gap_km_thresh = st.slider("Gap KM Actual > Store (KM)", min_value=10, max_value=100, value=30, step=5)
-    price_anom_pct = st.slider("Selisih Harga/L di atas Median (%)", min_value=5, max_value=30, value=10, step=1)
+    with st.expander("Ambang Deteksi Anomali", expanded=False):
+        gap_pct_thresh = st.slider("Gap KM Actual > Store (%)", 5, 50, 15, 5)
+        gap_km_thresh = st.slider("Gap KM Actual > Store (KM)", 10, 100, 30, 5)
+        price_anom_pct = st.slider("Harga/L di atas Median (%)", 5, 30, 10, 1)
 
 # ==========================================
 # LOAD DATA
@@ -883,23 +799,46 @@ except Exception as e:
 
 detail_df, km_store_all = siapkan_data(raw_df)
 
-with st.sidebar:
-    st.divider()
-    area_opts = ["Semua Area"] + sorted([a for a in detail_df["Area"].dropna().unique() if a])
-    sel_area = st.selectbox("Area", area_opts)
+# ==========================================
+# HEADER + FILTER DI ATAS (ALA CONTROL RATIO BBM)
+# ==========================================
+st.markdown(
+    """
+    <div class="cr-header">
+        <p class="cr-title">⛽ Control Ratio BBM <span>— Per Driver, Unit &amp; Analisa Biaya</span></p>
+        <div class="legend-row">
+            <span class="leg leg-boros">■ Lebih Boros (&lt; Std)</span>
+            <span class="leg leg-sesuai">■ Sesuai Standard (±0,01)</span>
+            <span class="leg leg-atas">■ Di Atas Standard (&gt; Std)</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
+# Bar Filter Horizontal di atas
+fc1, fc2, fc3, fc4, fc5 = st.columns([1.1, 1.2, 1.6, 1.5, 0.7])
+with fc1:
+    area_opts = ["Semua Area"] + sorted([a for a in detail_df["Area"].dropna().unique() if a])
+    sel_area = st.selectbox("AREA", area_opts)
+with fc2:
     sub_pool = detail_df if sel_area == "Semua Area" else detail_df[detail_df["Area"] == sel_area]
     sub_opts = ["Semua Sub Area"] + sorted([s for s in sub_pool["Sub Area"].dropna().unique() if s])
-    sel_sub = st.selectbox("Sub Area", sub_opts)
-
+    sel_sub = st.selectbox("SUB AREA", sub_opts)
+with fc3:
     if not detail_df["tgl_efektif"].dropna().empty:
         min_d = detail_df["tgl_efektif"].min().date()
         max_d = detail_df["tgl_efektif"].max().date()
-        date_range = st.date_input("Periode Tanggal", value=(min_d, max_d), min_value=min_d, max_value=max_d)
+        date_range = st.date_input("PERIODE TANGGAL", value=(min_d, max_d), min_value=min_d, max_value=max_d)
     else:
         date_range = None
-
-    search_q = st.text_input("Cari Driver / Nopol", placeholder="Contoh: B-9838 atau ANGGA")
+with fc4:
+    search_q = st.text_input("CARI DRIVER / NOPOL", placeholder="Ketik Nama / Nopol...")
+with fc5:
+    st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+    if st.button("Refresh", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
 
 # ==========================================
 # TERAPKAN FILTER
@@ -929,28 +868,8 @@ valid_audit_df, audit_unit_df, med_harga = hitung_audit_fraud(
 )
 
 # ==========================================
-# HEADER & EXECUTIVE KPI
+# KPI SUMMARY
 # ==========================================
-st.markdown(
-    """
-    <div class="app-header">
-        <div class="app-brand">
-            <div class="app-icon">⛽</div>
-            <div>
-                <p class="app-title">Executive Fuel Ratio &amp; Cost Audit Analytics</p>
-                <p class="app-sub">Fill-to-Fill akumulatif (sinkron Control Ratio BBM) &bull; Analisa Gap KM Store vs Actual &bull; Deteksi Risiko Biaya</p>
-            </div>
-        </div>
-        <div class="legend-group">
-            <span class="badge badge-boros"><span class="badge-dot"></span>Lebih Boros (&lt; Std)</span>
-            <span class="badge badge-sesuai"><span class="badge-dot"></span>Sesuai Std (&plusmn;0,01)</span>
-            <span class="badge badge-atas"><span class="badge-dot"></span>Di Atas Std (&gt; Std)</span>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
 total_struk = valid_f["bbm_struk"].sum()
 total_km = valid_f["delta_km"].sum()
 total_lit = valid_f["liter_aktual"].sum()
@@ -961,42 +880,40 @@ selisih_rp_net = valid_f["selisih_rp_net"].sum()
 jml_boros = int((valid_f["status_ratio"] == "Boros (< Std)").sum())
 jml_valid = int(len(valid_f))
 pct_boros = (jml_boros / jml_valid * 100.0) if jml_valid > 0 else 0.0
-
 gap_pos_cost = valid_f.loc[valid_f["biaya_gap_km"] > 0, "biaya_gap_km"].sum() if not valid_f.empty else 0.0
 gap_km_tot = valid_f["gap_km_akum"].dropna().sum() if not valid_f.empty else 0.0
 high_risk_cnt = int((audit_unit_df["Level_Risiko"] == "Tinggi").sum()) if not audit_unit_df.empty else 0
 
 net_label = "Hemat Bersih" if selisih_rp_net < 0 else "Beban Bersih"
-net_cls = "success" if selisih_rp_net < 0 else "danger"
-net_accent = "accent-green" if selisih_rp_net < 0 else "accent-red"
+net_cls = "green" if selisih_rp_net < 0 else "red"
 
 st.markdown(
     f"""
     <div class="kpi-row">
-        <div class="kpi-card accent-blue">
-            <div class="kpi-title">Total BBM Struk</div>
-            <div class="kpi-value primary">{fmt_rp(total_struk)}</div>
-            <div class="kpi-meta">{total_lit:,.1f} L &bull; {jml_valid} siklus pengisian</div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total BBM Struk</div>
+            <div class="kpi-val blue">{fmt_rp(total_struk)}</div>
+            <div class="kpi-sub">{total_lit:,.1f} L &bull; {jml_valid} siklus pengisian</div>
         </div>
-        <div class="kpi-card accent-slate">
-            <div class="kpi-title">Weighted Ratio Aktual</div>
-            <div class="kpi-value">{fmt_ratio(ratio_weighted_all)}</div>
-            <div class="kpi-meta">Std median {fmt_ratio(std_ref_all)} &bull; {total_km:,.0f} km</div>
+        <div class="kpi-card slate">
+            <div class="kpi-label">Weighted Ratio Aktual</div>
+            <div class="kpi-val">{fmt_ratio(ratio_weighted_all)}</div>
+            <div class="kpi-sub">Std median {fmt_ratio(std_ref_all)} &bull; {total_km:,.0f} km</div>
         </div>
-        <div class="kpi-card accent-amber">
-            <div class="kpi-title">Kerugian (Siklus Boros)</div>
-            <div class="kpi-value warn">{fmt_rp(total_kerugian_boros)}</div>
-            <div class="kpi-meta">{jml_boros} dari {jml_valid} ({fmt_pct(pct_boros)}) di bawah std</div>
+        <div class="kpi-card amber">
+            <div class="kpi-label">Kerugian (Siklus Boros)</div>
+            <div class="kpi-val amber">{fmt_rp(total_kerugian_boros)}</div>
+            <div class="kpi-sub">{jml_boros}/{jml_valid} ({fmt_pct(pct_boros)}) di bawah std</div>
         </div>
-        <div class="kpi-card {net_accent}">
-            <div class="kpi-title">{net_label} vs Standar</div>
-            <div class="kpi-value {net_cls}">{fmt_rp(abs(selisih_rp_net))}</div>
-            <div class="kpi-meta">Median harga {fmt_rp(med_harga) if pd.notna(med_harga) else '-'}/L</div>
+        <div class="kpi-card {net_cls}">
+            <div class="kpi-label">{net_label} vs Standar</div>
+            <div class="kpi-val {net_cls}">{fmt_rp(abs(selisih_rp_net))}</div>
+            <div class="kpi-sub">Median harga {fmt_rp(med_harga) if pd.notna(med_harga) else '-'}/L</div>
         </div>
-        <div class="kpi-card accent-red">
-            <div class="kpi-title">Dampak Gap KM &amp; Risiko</div>
-            <div class="kpi-value danger">{fmt_rp(gap_pos_cost)}</div>
-            <div class="kpi-meta">Gap total {gap_km_tot:+,.0f} km &bull; {high_risk_cnt} unit risiko tinggi</div>
+        <div class="kpi-card red">
+            <div class="kpi-label">Dampak Gap KM &amp; Risiko</div>
+            <div class="kpi-val red">{fmt_rp(gap_pos_cost)}</div>
+            <div class="kpi-sub">Gap {gap_km_tot:+,.0f} km &bull; {high_risk_cnt} risiko tinggi</div>
         </div>
     </div>
     """,
@@ -1004,37 +921,19 @@ st.markdown(
 )
 
 # ==========================================
-# TABS ANALISIS
+# HALAMAN SESUAI MENU SIDEBAR
 # ==========================================
-tab_matrix, tab_unit, tab_store, tab_gap, tab_audit = st.tabs(
-    [
-        "Matriks Ratio Harian",
-        "Ringkasan Unit & Biaya",
-        "Ketidaksesuaian KM Store",
-        "Gap Akumulasi per Pengisian",
-        "Indikasi Fraud & Prioritas Audit",
-    ]
-)
-
-# ------------------------------------------
-# TAB 1: MATRIKS RATIO HARIAN
-# ------------------------------------------
-with tab_matrix:
+if menu == "Matriks Ratio Harian":
     st.markdown(
-        """
-        <div class="card">
-            <p class="card-title">Matriks Ratio Harian (Driver &amp; Unit)</p>
-            <p class="card-sub">Perhitungan identik dengan <b>Control Ratio BBM</b>: KM dari hari tanpa isi BBM diakumulasi (<i>carry-over</i>) sampai tanggal pengisian berikutnya, lalu dibagi total liter hari pengisian.</p>
-        """,
+        "<div class='sec-box'><p class='sec-title'>Matriks Ratio Harian (Driver &amp; Unit)</p>"
+        "<p class='sec-sub'>Perhitungan identik dengan <b>Control Ratio BBM</b>: KM dari hari tanpa isi BBM diakumulasi "
+        "(<i>carry-over</i>) sampai tanggal pengisian berikutnya, lalu dibagi total liter hari pengisian.</p>",
         unsafe_allow_html=True,
     )
     st.markdown(build_matrix_html(valid_f), unsafe_allow_html=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
-# ------------------------------------------
-# TAB 2: RINGKASAN UNIT & KERUGIAN
-# ------------------------------------------
-with tab_unit:
+elif menu == "Ringkasan Unit & Biaya":
     if valid_f.empty:
         st.info("Tidak ada data valid untuk filter yang dipilih.")
     else:
@@ -1059,16 +958,12 @@ with tab_unit:
 
         c1, c2 = st.columns(2)
         with c1:
-            st.markdown(
-                "<div class='card'><p class='card-title'>Top 10 Unit Penyumbang Kerugian BBM (Rp)</p>"
-                "<p class='card-sub'>Akumulasi rupiah hanya dari siklus dengan rasio di bawah standar.</p>",
-                unsafe_allow_html=True,
-            )
+            st.markdown("<div class='sec-box'><p class='sec-title'>Top 10 Unit Penyumbang Kerugian (Rp)</p>", unsafe_allow_html=True)
             top_loss = rekap_unit[rekap_unit["Kerugian_Boros"] > 0].head(10)
             if not top_loss.empty:
-                ch_loss = chart_theme(
+                ch_loss = apply_chart_theme(
                     alt.Chart(top_loss)
-                    .mark_bar(cornerRadiusEnd=5, color="#d97706")
+                    .mark_bar(cornerRadiusEnd=4, color="#d97706")
                     .encode(
                         x=alt.X("Kerugian_Boros:Q", title="Kerugian (Rp)"),
                         y=alt.Y("Nopol:N", sort="-x", title=None),
@@ -1088,15 +983,11 @@ with tab_unit:
             st.markdown("</div>", unsafe_allow_html=True)
 
         with c2:
-            st.markdown(
-                "<div class='card'><p class='card-title'>Top 10 Unit Rasio Terendah vs Standar</p>"
-                "<p class='card-sub'>Garis merah putus-putus menunjukkan rata-rata standar rasio.</p>",
-                unsafe_allow_html=True,
-            )
+            st.markdown("<div class='sec-box'><p class='sec-title'>Top 10 Unit Rasio Terendah vs Standar</p>", unsafe_allow_html=True)
             low_ratio = rekap_unit.sort_values("Ratio_Aktual", ascending=True).head(10)
             bar_r = (
                 alt.Chart(low_ratio)
-                .mark_bar(cornerRadiusEnd=5)
+                .mark_bar(cornerRadiusEnd=4)
                 .encode(
                     x=alt.X("Ratio_Aktual:Q", title="KM / Liter"),
                     y=alt.Y("Nopol:N", sort="x", title=None),
@@ -1117,14 +1008,10 @@ with tab_unit:
                 .mark_rule(color="#dc2626", strokeWidth=2, strokeDash=[4, 4])
                 .encode(x="mean(Std_Ratio):Q")
             )
-            st.altair_chart(chart_theme((bar_r + rule_std).properties(height=310)), use_container_width=True)
+            st.altair_chart(apply_chart_theme((bar_r + rule_std).properties(height=310)), use_container_width=True)
             st.markdown("</div>", unsafe_allow_html=True)
 
-        st.markdown(
-            "<div class='card'><p class='card-title'>Tabel Rekap Biaya &amp; Efisiensi Per Unit</p>"
-            "<p class='card-sub'>Perbandingan KM Aktual (Bmover), KM Store, dan dampak rupiah terhadap standar.</p>",
-            unsafe_allow_html=True,
-        )
+        st.markdown("<div class='sec-box'><p class='sec-title'>Tabel Rekap Biaya &amp; Efisiensi Per Unit</p>", unsafe_allow_html=True)
         disp_unit = rekap_unit.copy()
         disp_unit["Std_Ratio"] = disp_unit["Std_Ratio"].apply(fmt_ratio)
         disp_unit["Ratio_Aktual"] = disp_unit["Ratio_Aktual"].apply(fmt_ratio)
@@ -1143,15 +1030,9 @@ with tab_unit:
                     "BBM_Struk", "Kerugian_Boros", "Selisih_Net",
                 ]
             ].rename(columns={
-                "Total_KM": "KM Actual",
-                "Total_KM_Store": "KM Store",
-                "Gap_KM": "Gap KM",
-                "Total_Liter": "Liter",
-                "Std_Ratio": "Std",
-                "Ratio_Aktual": "Avg Ratio",
-                "BBM_Struk": "BBM Struk",
-                "Kerugian_Boros": "Kerugian Boros",
-                "Selisih_Net": "Selisih Net",
+                "Total_KM": "KM Actual", "Total_KM_Store": "KM Store", "Gap_KM": "Gap KM",
+                "Total_Liter": "Liter", "Std_Ratio": "Std", "Ratio_Aktual": "Avg Ratio",
+                "BBM_Struk": "BBM Struk", "Kerugian_Boros": "Kerugian Boros", "Selisih_Net": "Selisih Net",
             }),
             use_container_width=True,
             hide_index=True,
@@ -1164,10 +1045,7 @@ with tab_unit:
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
-# ------------------------------------------
-# TAB 3: KETIDAKSESUAIAN KM STORE VS ACTUAL
-# ------------------------------------------
-with tab_store:
+elif menu == "Ketidaksesuaian KM Store":
     df_km = km_f.copy()
     if exclude_tgl_15:
         df_km = df_km[df_km["tgl_str"] != "2026-12-15"]
@@ -1180,20 +1058,17 @@ with tab_store:
 
     catatan_15 = "Tanggal 15 Des 2026 dikecualikan." if exclude_tgl_15 else "Termasuk semua tanggal."
     st.markdown(
-        f"<div class='card'><p class='card-title'>Store yang Paling Sering Terjadi Ketidaksesuaian KM</p>"
-        f"<p class='card-sub'>{catatan_15} KM Aktual menggunakan <code>Total_KM_Bmover</code> (fallback selisih Odometer). "
-        "Selisih positif artinya KM Actual lebih besar dari KM Store (berpotensi menaikkan pemakaian BBM).</p>",
+        f"<div class='sec-box'><p class='sec-title'>Store yang Paling Sering Terjadi Ketidaksesuaian KM</p>"
+        f"<p class='sec-sub'>{catatan_15} KM Actual memakai <code>Total_KM_Bmover</code> (fallback selisih Odometer).</p>",
         unsafe_allow_html=True,
     )
-
     if df_km.empty:
-        st.info("Tidak ada data KM Store vs KM Aktual yang valid pada filter ini.")
+        st.info("Tidak ada data KM Store vs KM Actual yang valid pada filter ini.")
     else:
         df_km["selisih_km"] = df_km["km_aktual_efektif"] - df_km["km_store"]
         df_km["is_mismatch"] = df_km["selisih_km"].abs() > 5
         df_km["is_over"] = df_km["selisih_km"] > 5
         df_km["is_under"] = df_km["selisih_km"] < -5
-        # Estimasi biaya BBM tambahan dari kelebihan KM (pakai std_num fallback 7.5 dan median harga)
         std_fb = df_km["std_num"].where(df_km["std_num"] > 0).fillna(7.5)
         hrg_fb = df_km["harga_efektif"].where(df_km["harga_efektif"] > 0).fillna(med_harga if pd.notna(med_harga) else 0.0)
         df_km["est_biaya_lebih"] = np.where(df_km["selisih_km"] > 0, (df_km["selisih_km"] / std_fb) * hrg_fb, 0.0)
@@ -1224,21 +1099,19 @@ with tab_store:
         m_over = int(df_km["is_over"].sum())
         m_cost = df_km["est_biaya_lebih"].sum()
         st.markdown(
-            f"<div class='rec-box warn'><b>Ringkasan Ketidaksesuaian:</b> Dari <b>{m_tot} trip</b>, terdapat "
+            f"<div class='note-box warn'><b>Ringkasan Ketidaksesuaian:</b> Dari <b>{m_tot} trip</b>, terdapat "
             f"<b>{m_bad} trip ({fmt_pct(m_bad/m_tot*100)})</b> dengan selisih |KM Actual &minus; KM Store| &gt; 5 km "
-            f"(<b>{m_over} trip</b> melebihi KM Store), dengan estimasi dampak tambahan biaya BBM sekitar "
-            f"<b>{fmt_rp(m_cost)}</b>.</div>",
+            f"(<b>{m_over} trip</b> melebihi KM Store), estimasi tambahan biaya BBM <b>{fmt_rp(m_cost)}</b>.</div>",
             unsafe_allow_html=True,
         )
 
         sc1, sc2 = st.columns(2)
         with sc1:
-            top_freq = rekap_store.head(12)
-            ch_freq = chart_theme(
-                alt.Chart(top_freq)
-                .mark_bar(cornerRadiusEnd=5, color="#dc2626")
+            ch_freq = apply_chart_theme(
+                alt.Chart(rekap_store.head(12))
+                .mark_bar(cornerRadiusEnd=4, color="#dc2626")
                 .encode(
-                    x=alt.X("Trip_Tidak_Sesuai:Q", title="Jumlah Trip Tidak Sesuai (|Δ| > 5 km)"),
+                    x=alt.X("Trip_Tidak_Sesuai:Q", title="Jumlah Trip Tidak Sesuai"),
                     y=alt.Y("Id_Store:N", sort="-x", title=None),
                     tooltip=[
                         "Id_Store", "Jumlah_Trip", "Trip_Tidak_Sesuai",
@@ -1250,10 +1123,9 @@ with tab_store:
             )
             st.altair_chart(ch_freq, use_container_width=True)
         with sc2:
-            top_cost_st = rekap_store.sort_values("Est_Biaya_Lebih", ascending=False).head(12)
-            ch_cost = chart_theme(
-                alt.Chart(top_cost_st)
-                .mark_bar(cornerRadiusEnd=5, color="#d97706")
+            ch_cost = apply_chart_theme(
+                alt.Chart(rekap_store.sort_values("Est_Biaya_Lebih", ascending=False).head(12))
+                .mark_bar(cornerRadiusEnd=4, color="#d97706")
                 .encode(
                     x=alt.X("Est_Biaya_Lebih:Q", title="Estimasi Biaya Kelebihan KM (Rp)"),
                     y=alt.Y("Id_Store:N", sort="-x", title=None),
@@ -1283,14 +1155,10 @@ with tab_store:
                     "% Tidak Sesuai", "% > Store", "Est_Biaya_Lebih",
                 ]
             ].rename(columns={
-                "Jumlah_Trip": "Trip",
-                "Trip_Tidak_Sesuai": "Mismatch",
-                "Trip_Lebih": "> Store",
-                "Trip_Kurang": "< Store",
-                "KM_Store": "KM Store",
-                "Rata_KM_Aktual": "Rata Actual",
-                "Selisih_Rata": "Rata Δ KM",
-                "Selisih_Maks": "Maks Δ KM",
+                "Jumlah_Trip": "Trip", "Trip_Tidak_Sesuai": "Mismatch",
+                "Trip_Lebih": "> Store", "Trip_Kurang": "< Store",
+                "KM_Store": "KM Store", "Rata_KM_Aktual": "Rata Actual",
+                "Selisih_Rata": "Rata Δ KM", "Selisih_Maks": "Maks Δ KM",
                 "Est_Biaya_Lebih": "Est. Biaya Lebih",
             }),
             use_container_width=True,
@@ -1304,14 +1172,11 @@ with tab_store:
         )
     st.markdown("</div>", unsafe_allow_html=True)
 
-# ------------------------------------------
-# TAB 4: GAP AKUMULASI KM STORE VS ACTUAL SAAT PENGISIAN BBM
-# ------------------------------------------
-with tab_gap:
+elif menu == "Gap Akumulasi Pengisian":
     st.markdown(
-        "<div class='card'><p class='card-title'>Gap Akumulasi KM Store vs KM Actual Setiap Pengisian BBM</p>"
-        "<p class='card-sub'>Saat <code>KM Store</code> dan <code>KM Actual</code> ikut diakumulasi lintas hari dalam satu siklus Fill-to-Fill, "
-        "tabel ini menunjukkan berapa selisih KM dan perbandingannya terhadap <b>Ratio Actual vs Ratio Store</b> setiap kali driver isi BBM.</p>",
+        "<div class='sec-box'><p class='sec-title'>Gap Akumulasi KM Store vs KM Actual Setiap Pengisian BBM</p>"
+        "<p class='sec-sub'>Membandingkan akumulasi <code>KM Store</code> dan <code>KM Actual</code> dalam 1 siklus Fill-to-Fill "
+        "beserta <b>Ratio Store</b> vs <b>Ratio Actual</b> setiap kali pengisian BBM.</p>",
         unsafe_allow_html=True,
     )
     gap_df = valid_f[valid_f["km_store_akum"] > 0].copy()
@@ -1326,34 +1191,32 @@ with tab_gap:
         g_biaya_over = gap_df.loc[gap_df["biaya_gap_km"] > 0, "biaya_gap_km"].sum()
 
         st.markdown(
-            f"<div class='rec-box'><b>Total Akumulasi pada {len(gap_df)} Siklus Isi BBM:</b> "
-            f"KM Actual <b>{g_tot_act:,.0f} km</b> vs KM Store <b>{g_tot_st:,.0f} km</b> "
-            f"&rarr; Gap bersih <b>{g_diff:+,.0f} km ({g_pct:+.1f}%)</b>. "
-            f"Sebanyak <b>{g_over_cnt} pengisian</b> punya KM Actual &gt; KM Store dengan estimasi dampak biaya "
-            f"<b>{fmt_rp(g_biaya_over)}</b>.</div>",
+            f"<div class='note-box'><b>Total Akumulasi ({len(gap_df)} Siklus Isi BBM):</b> "
+            f"KM Actual <b>{g_tot_act:,.0f} km</b> vs KM Store <b>{g_tot_st:,.0f} km</b> &rarr; "
+            f"Gap bersih <b>{g_diff:+,.0f} km ({g_pct:+.1f}%)</b>. "
+            f"<b>{g_over_cnt} pengisian</b> melebihi KM Store (est. dampak biaya <b>{fmt_rp(g_biaya_over)}</b>).</div>",
             unsafe_allow_html=True,
         )
 
         gc1, gc2 = st.columns(2)
         with gc1:
             sc_df = gap_df.copy()
+            over_lbl = f"Over ≥ {gap_km_thresh} km"
+            under_lbl = f"Under ≤ -{gap_km_thresh} km"
             sc_df["Status_Gap"] = np.where(
-                sc_df["gap_km_akum"] >= gap_km_thresh,
-                f"Over ≥ {gap_km_thresh} km",
-                np.where(sc_df["gap_km_akum"] <= -gap_km_thresh, f"Under ≤ -{gap_km_thresh} km", "Wajar"),
+                sc_df["gap_km_akum"] >= gap_km_thresh, over_lbl,
+                np.where(sc_df["gap_km_akum"] <= -gap_km_thresh, under_lbl, "Wajar"),
             )
-            ch_sc = chart_theme(
+            # FIX Altair v6: JANGAN bungkus ch_sc dengan apply_chart_theme sebelum di-layer!
+            ch_sc = (
                 alt.Chart(sc_df)
-                .mark_circle(size=75, opacity=0.78)
+                .mark_circle(size=75, opacity=0.8)
                 .encode(
                     x=alt.X("km_store_akum:Q", title="KM Store Akumulasi"),
                     y=alt.Y("delta_km:Q", title="KM Actual Akumulasi"),
                     color=alt.Color(
                         "Status_Gap:N",
-                        scale=alt.Scale(
-                            domain=[f"Over ≥ {gap_km_thresh} km", "Wajar", f"Under ≤ -{gap_km_thresh} km"],
-                            range=["#dc2626", "#2563eb", "#16a34a"],
-                        ),
+                        scale=alt.Scale(domain=[over_lbl, "Wajar", under_lbl], range=["#dc2626", "#1e3a8a", "#16a34a"]),
                     ),
                     tooltip=[
                         "tgl_str", "Nopol", "Nama", "carry_days",
@@ -1366,17 +1229,22 @@ with tab_gap:
                 )
             )
             diag_max = float(max(sc_df["km_store_akum"].max(), sc_df["delta_km"].max(), 100.0))
-            diag_line = alt.Chart(pd.DataFrame({"x": [0, diag_max], "y": [0, diag_max]})).mark_line(
-                color="#64748b", strokeDash=[5, 4]
-            ).encode(x="x:Q", y="y:Q")
-            st.altair_chart(chart_theme((ch_sc + diag_line).properties(height=320, title="Scatter KM Store vs KM Actual per Pengisian")), use_container_width=True)
+            diag_line = (
+                alt.Chart(pd.DataFrame({"x": [0, diag_max], "y": [0, diag_max]}))
+                .mark_line(color="#64748b", strokeDash=[5, 4])
+                .encode(x="x:Q", y="y:Q")
+            )
+            st.altair_chart(
+                apply_chart_theme((ch_sc + diag_line).properties(height=320, title="Scatter KM Store vs KM Actual")),
+                use_container_width=True,
+            )
 
         with gc2:
             top_gap = gap_df.sort_values("gap_km_akum", ascending=False).head(12).copy()
             top_gap["Label"] = top_gap["tgl_str"].str[5:] + " | " + top_gap["Nopol"]
-            ch_gap = chart_theme(
+            ch_gap = apply_chart_theme(
                 alt.Chart(top_gap)
-                .mark_bar(cornerRadiusEnd=5, color="#b45309")
+                .mark_bar(cornerRadiusEnd=4, color="#b45309")
                 .encode(
                     x=alt.X("gap_km_akum:Q", title="Gap KM (Actual - Store)"),
                     y=alt.Y("Label:N", sort="-x", title=None),
@@ -1413,20 +1281,11 @@ with tab_gap:
         gap_disp["kerugian_boros"] = gap_disp["kerugian_boros"].apply(fmt_rp)
         st.dataframe(
             gap_disp.rename(columns={
-                "tgl_str": "Tgl Isi",
-                "carry_days": "Hari Akum",
-                "Id_Store": "Store Terakumulasi",
-                "km_store_akum": "KM Store",
-                "delta_km": "KM Actual",
-                "gap_km_akum": "Gap KM",
-                "gap_pct_akum": "Gap %",
-                "liter_aktual": "Liter",
-                "ratio_store": "Ratio Store",
-                "ratio_aktual": "Ratio Actual",
-                "std_num": "Std",
-                "biaya_gap_km": "Est. Biaya Gap",
-                "kerugian_boros": "Kerugian Boros",
-                "status_ratio": "Status",
+                "tgl_str": "Tgl Isi", "carry_days": "Hari Akum", "Id_Store": "Store Terakumulasi",
+                "km_store_akum": "KM Store", "delta_km": "KM Actual", "gap_km_akum": "Gap KM",
+                "gap_pct_akum": "Gap %", "liter_aktual": "Liter", "ratio_store": "Ratio Store",
+                "ratio_aktual": "Ratio Actual", "std_num": "Std", "biaya_gap_km": "Est. Biaya Gap",
+                "kerugian_boros": "Kerugian Boros", "status_ratio": "Status",
             }),
             use_container_width=True,
             hide_index=True,
@@ -1439,18 +1298,14 @@ with tab_gap:
         )
     st.markdown("</div>", unsafe_allow_html=True)
 
-# ------------------------------------------
-# TAB 5: INDIKASI FRAUD & PRIORITAS AUDIT
-# ------------------------------------------
-with tab_audit:
+elif menu == "Indikasi Fraud & Audit":
     st.markdown(
-        "<div class='card'><p class='card-title'>Deteksi Anomali, Indikasi Risiko Fraud &amp; Prioritas Audit</p>"
-        "<p class='card-sub'>Skor risiko dihitung secara objektif dari 4 indikator: <b>boros berulang (35%)</b>, "
-        "<b>besaran kerugian Rp (30%)</b>, <b>frekuensi KM Actual &gt; KM Store (20%)</b>, serta <b>anomali harga/L &amp; rasio ekstrem (15%)</b>. "
-        "Hasil ini adalah sinyal <i>prioritas audit</i> untuk pengecekan struk, foto odometer, dan riwayat GPS—bukan bukti pelanggaran langsung.</p>",
+        "<div class='sec-box'><p class='sec-title'>Indikasi Risiko Fraud &amp; Prioritas Audit Lapangan</p>"
+        "<p class='sec-sub'>Skor risiko (0&ndash;100) dari 4 indikator: boros berulang (35%), kerugian Rp (30%), "
+        "KM Actual &gt; KM Store (20%), dan anomali harga/L &amp; rasio ekstrem (15%). "
+        "Gunakan sebagai sinyal pengecekan struk, foto odometer, dan GPS.</p>",
         unsafe_allow_html=True,
     )
-
     if audit_unit_df.empty:
         st.info("Tidak ada data untuk analisa risiko audit.")
     else:
@@ -1465,26 +1320,26 @@ with tab_audit:
                 for r in audit_unit_df.head(3).itertuples(index=False)
             )
             st.markdown(
-                f"<div class='rec-box danger'><b>Prioritas Audit Utama ({n_high} unit risiko tinggi, {n_med} sedang):</b> "
-                f"Fokus verifikasi struk BBM, foto odometer, dan jalur GPS pada {top_names}.</div>",
+                f"<div class='note-box danger'><b>Prioritas Audit Utama ({n_high} tinggi, {n_med} sedang):</b> "
+                f"Fokus verifikasi struk, foto odometer, dan GPS pada {top_names}.</div>",
                 unsafe_allow_html=True,
             )
         else:
             st.markdown(
-                "<div class='rec-box good'><b>Risiko Terkendali:</b> Tidak ada unit masuk kategori risiko tinggi pada ambang saat ini.</div>",
+                "<div class='note-box good'><b>Risiko Terkendali:</b> Tidak ada unit risiko tinggi pada ambang saat ini.</div>",
                 unsafe_allow_html=True,
             )
 
         if n_price > 0:
             st.markdown(
-                f"<div class='rec-box warn'><b>Anomali Harga BBM/Liter ({n_price} siklus):</b> Ditemukan pembelian dengan harga di atas "
-                f"median {fmt_rp(med_harga)}/L + {price_anom_pct}%. Cek kemungkinan pembelian BBM non-subsidi di luar kebijakan atau salah input struk.</div>",
+                f"<div class='note-box warn'><b>Anomali Harga BBM/Liter ({n_price} siklus):</b> Ada harga di atas "
+                f"median {fmt_rp(med_harga)}/L + {price_anom_pct}%. Cek jenis BBM / salah input struk.</div>",
                 unsafe_allow_html=True,
             )
         if n_gap_flag > 0:
             st.markdown(
-                f"<div class='rec-box warn'><b>Anomali Gap KM Actual &gt; Store ({n_gap_flag} siklus):</b> Ada pengisian dengan selisih "
-                f"&ge; +{gap_km_thresh} km atau &ge; +{gap_pct_thresh}% di atas KM Store. Periksa rute memutar, salah pilih store, atau data GPS/Bmover.</div>",
+                f"<div class='note-box warn'><b>Anomali Gap KM Actual &gt; Store ({n_gap_flag} siklus):</b> Ada selisih "
+                f"&ge; +{gap_km_thresh} km atau &ge; +{gap_pct_thresh}%. Cek rute memutar atau data Bmover.</div>",
                 unsafe_allow_html=True,
             )
 
@@ -1495,7 +1350,6 @@ with tab_audit:
             disp_aud["Avg_Ratio"] = disp_aud["Avg_Ratio"].apply(fmt_ratio)
             disp_aud["Kerugian_Boros"] = disp_aud["Kerugian_Boros"].apply(fmt_rp)
             disp_aud["Biaya_Gap_KM"] = disp_aud["Biaya_Gap_KM"].apply(fmt_rp)
-            disp_aud["Total_KM"] = disp_aud["Total_KM"].round(0).astype(int)
             st.dataframe(
                 disp_aud[
                     [
@@ -1504,27 +1358,20 @@ with tab_audit:
                         "Cnt_Boros", "Cnt_Gap_KM", "Cnt_Harga", "Saran_Audit",
                     ]
                 ].rename(columns={
-                    "Level_Risiko": "Risiko",
-                    "Skor_Risiko": "Skor",
-                    "Avg_Ratio": "Ratio",
-                    "Std_Ratio": "Std",
-                    "Kerugian_Boros": "Kerugian Rp",
-                    "Biaya_Gap_KM": "Biaya Gap KM",
-                    "Cnt_Boros": "#Boros",
-                    "Cnt_Gap_KM": "#GapKM",
-                    "Cnt_Harga": "#Harga",
+                    "Level_Risiko": "Risiko", "Skor_Risiko": "Skor", "Avg_Ratio": "Ratio",
+                    "Std_Ratio": "Std", "Kerugian_Boros": "Kerugian Rp", "Biaya_Gap_KM": "Biaya Gap KM",
+                    "Cnt_Boros": "#Boros", "Cnt_Gap_KM": "#GapKM", "Cnt_Harga": "#Harga",
                     "Saran_Audit": "Saran Audit",
                 }),
                 use_container_width=True,
                 hide_index=True,
             )
         with ac2:
-            top_risk = audit_unit_df.head(12)
-            ch_risk = chart_theme(
-                alt.Chart(top_risk)
-                .mark_bar(cornerRadiusEnd=5)
+            ch_risk = apply_chart_theme(
+                alt.Chart(audit_unit_df.head(12))
+                .mark_bar(cornerRadiusEnd=4)
                 .encode(
-                    x=alt.X("Skor_Risiko:Q", title="Skor Risiko Audit (0-100)", scale=alt.Scale(domain=[0, 100])),
+                    x=alt.X("Skor_Risiko:Q", title="Skor Risiko (0-100)", scale=alt.Scale(domain=[0, 100])),
                     y=alt.Y("Nopol:N", sort="-x", title=None),
                     color=alt.Color(
                         "Level_Risiko:N",
@@ -1548,12 +1395,7 @@ with tab_audit:
         )
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # Tabel siklus yang terkena flag saja
-    st.markdown(
-        "<div class='card'><p class='card-title'>Daftar Siklus Pengisian Ber-Flag (Untuk Pengecekan Lapangan)</p>"
-        "<p class='card-sub'>Filter cepat untuk melihat hanya siklus yang memiliki minimal 1 indikator anomali.</p>",
-        unsafe_allow_html=True,
-    )
+    st.markdown("<div class='sec-box'><p class='sec-title'>Daftar Siklus Pengisian Ber-Flag</p>", unsafe_allow_html=True)
     if not valid_audit_df.empty:
         only_flag = st.checkbox("Tampilkan hanya siklus yang ber-flag anomali", value=True)
         det = valid_audit_df[valid_audit_df["Jumlah_Flag"] > 0] if only_flag else valid_audit_df
@@ -1576,23 +1418,13 @@ with tab_audit:
         det_disp["std_num"] = det_disp["std_num"].apply(fmt_ratio)
         det_disp["ratio_aktual"] = det_disp["ratio_aktual"].apply(fmt_ratio)
         det_disp["kerugian_boros"] = det_disp["kerugian_boros"].apply(fmt_rp)
-
         st.dataframe(
             det_disp.rename(columns={
-                "tgl_str": "Tanggal",
-                "Id_Store": "Store",
-                "Tipe_Hitung": "Siklus",
-                "km_store_akum": "KM Store",
-                "delta_km": "KM Actual",
-                "gap_km_akum": "Gap KM",
-                "liter_aktual": "Liter",
-                "bbm_struk": "BBM Struk",
-                "harga_efektif": "Harga/L",
-                "std_num": "Std",
-                "ratio_aktual": "Ratio",
-                "kerugian_boros": "Kerugian Rp",
-                "Jumlah_Flag": "#Flag",
-                "Alasan_Flag": "Indikasi / Keterangan",
+                "tgl_str": "Tanggal", "Id_Store": "Store", "Tipe_Hitung": "Siklus",
+                "km_store_akum": "KM Store", "delta_km": "KM Actual", "gap_km_akum": "Gap KM",
+                "liter_aktual": "Liter", "bbm_struk": "BBM Struk", "harga_efektif": "Harga/L",
+                "std_num": "Std", "ratio_aktual": "Ratio", "kerugian_boros": "Kerugian Rp",
+                "Jumlah_Flag": "#Flag", "Alasan_Flag": "Indikasi / Keterangan",
             }),
             use_container_width=True,
             hide_index=True,
