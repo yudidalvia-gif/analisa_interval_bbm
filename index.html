@@ -1211,7 +1211,7 @@
     }
 
     const sMap = {};
-    let mBad = 0, mOver = 0, mCost = 0;
+    let mBad = 0, mOver = 0, mCost = 0, mNet = 0;
     rows.forEach(r => {
       const sel = r.kmActual - r.kmStore;
       const isBad = Math.abs(sel) > 5;
@@ -1220,18 +1220,21 @@
       const stdFb = isFinite(r.stdVal) ? r.stdVal : 7.5;
       const hrgFb = r.hargaEff > 0 ? r.hargaEff : (state.medHarga > 0 ? state.medHarga : 0);
       const estBiaya = sel > 0 ? (sel / stdFb) * hrgFb : 0;
+      const estNet = (sel / stdFb) * hrgFb;
       if (isBad) mBad++;
       if (isOver) mOver++;
       mCost += estBiaya;
+      mNet += estNet;
 
       if (!sMap[r.idStore]) {
-        sMap[r.idStore] = { store: r.idStore, trip: 0, bad: 0, over: 0, under: 0, storeList: [], actSum: 0, selSum: 0, maxSel: -Infinity, biaya: 0 };
+        sMap[r.idStore] = { store: r.idStore, trip: 0, bad: 0, over: 0, under: 0, storeList: [], actSum: 0, selSum: 0, maxSel: -Infinity, biaya: 0, net: 0 };
       }
       const s = sMap[r.idStore];
       s.trip++; if (isBad) s.bad++; if (isOver) s.over++; if (isUnder) s.under++;
       s.storeList.push(r.kmStore); s.actSum += r.kmActual; s.selSum += sel;
       if (sel > s.maxSel) s.maxSel = sel;
       s.biaya += estBiaya;
+      s.net += estNet;
     });
     const list = Object.values(sMap).map(s => ({
       ...s, kmStore: median(s.storeList), avgAct: s.actSum / s.trip, avgSel: s.selSum / s.trip,
@@ -1242,7 +1245,8 @@
       <div class="note-box warn">
         <b>Ringkasan Ketidaksesuaian KM Store (${excl15 ? 'tgl 15 Des dikecualikan' : 'semua tanggal'}):</b>
         Dari <b>${rows.length} trip</b>, ada <b>${mBad} trip (${fmtPct(mBad/rows.length*100)})</b> dengan selisih |KM Actual − KM Store| &gt; 5 km
-        (<b>${mOver} trip</b> melebihi KM Store), estimasi tambahan biaya BBM <b>${fmtRp(mCost)}</b>.
+        (<b>${mOver} trip</b> melebihi KM Store), Gross Lebih <b>${fmtRp(mCost)}</b>,
+        dan <b>Est. Net: ${mNet <= 0 ? 'Hemat ' : 'Rugi '}${fmtRp(Math.abs(mNet))}</b>.
       </div>
       <div class="grid-2">
         <div class="chart-card"><p class="chart-title">Top 12 Frekuensi Ketidaksesuaian per Store</p><div class="chart-wrap"><canvas id="chStFreq"></canvas></div></div>
@@ -1255,13 +1259,18 @@
         </div>
         <div class="tbl-wrap"><table class="cr-table">
           <thead><tr>
-            <th class="left">Id Store</th><th class="num">Trip</th><th class="num">Mismatch</th>
+            <th class="freeze-col">Id Store</th><th class="num">Trip</th><th class="num">Mismatch</th>
             <th class="num">&gt; Store</th><th class="num">&lt; Store</th>
             <th class="num">KM Store</th><th class="num">Rata Actual</th><th class="num">Rata Δ KM</th>
-            <th class="num">Maks Δ KM</th><th class="num">% Mismatch</th><th class="num">% &gt; Store</th><th class="num">Est. Biaya Lebih</th>
+            <th class="num">Maks Δ KM</th><th class="num">% Mismatch</th><th class="num">% &gt; Store</th>
+            <th class="num">Est. Biaya Lebih</th><th class="num">Est. Net (Rp)</th><th>Status Net</th>
           </tr></thead>
-          <tbody>${list.map(s => `<tr>
-            <td class="left"><b>${esc(s.store)}</b></td>
+          <tbody>${list.map(s => {
+            const netLabel = s.net < -1000 ? 'Hemat Bersih' : (s.net > 1000 ? 'Rugi Bersih' : 'Impas');
+            const netPill = s.net < -1000 ? 'r-rendah' : (s.net > 1000 ? 'r-tinggi' : 'r-sedang');
+            const netColor = s.net < 0 ? '#15803d' : (s.net > 0 ? '#b91c1c' : '#475569');
+            return `<tr>
+            <td class="freeze-col">${esc(s.store)}</td>
             <td class="num">${s.trip}</td><td class="num" style="font-weight:700;color:${s.bad>0?'#b91c1c':'#0f172a'}">${s.bad}</td>
             <td class="num">${s.over}</td><td class="num">${s.under}</td>
             <td class="num">${fmtNum(s.kmStore,1)}</td><td class="num">${fmtNum(s.avgAct,1)}</td>
@@ -1269,7 +1278,9 @@
             <td class="num">${(s.maxSel>=0?'+':'')}${fmtNum(s.maxSel,1)}</td>
             <td class="num">${fmtPct(s.pctBad)}</td><td class="num">${fmtPct(s.pctOver)}</td>
             <td class="num" style="color:#b45309;font-weight:700;">${fmtRp(s.biaya)}</td>
-          </tr>`).join('')}</tbody>
+            <td class="num" style="color:${netColor};font-weight:700;">${fmtRp(s.net)}</td>
+            <td><span class="r-pill ${netPill}">${netLabel}</span></td>
+          </tr>`; }).join('')}</tbody>
         </table></div>
       </div>`;
 
@@ -1292,8 +1303,8 @@
 
     document.getElementById('expStore').onclick = () => {
       downloadCsv('ketidaksesuaian_km_store.csv',
-        ['Id_Store','Trip','Mismatch','Over_Store','Under_Store','KM_Store','Rata_Actual','Rata_Delta','Maks_Delta','Pct_Mismatch','Pct_Over','Est_Biaya_Lebih'],
-        list.map(s => [s.store,s.trip,s.bad,s.over,s.under,s.kmStore.toFixed(1),s.avgAct.toFixed(1),s.avgSel.toFixed(1),s.maxSel.toFixed(1),s.pctBad.toFixed(1),s.pctOver.toFixed(1),Math.round(s.biaya)])
+        ['Id_Store','Trip','Mismatch','Over_Store','Under_Store','KM_Store','Rata_Actual','Rata_Delta','Maks_Delta','Pct_Mismatch','Pct_Over','Est_Biaya_Lebih','Est_Net_Rp','Status_Net'],
+        list.map(s => [s.store,s.trip,s.bad,s.over,s.under,s.kmStore.toFixed(1),s.avgAct.toFixed(1),s.avgSel.toFixed(1),s.maxSel.toFixed(1),s.pctBad.toFixed(1),s.pctOver.toFixed(1),Math.round(s.biaya),Math.round(s.net), s.net < -1000 ? 'Hemat Bersih' : (s.net > 1000 ? 'Rugi Bersih' : 'Impas')])
       );
     };
   }
